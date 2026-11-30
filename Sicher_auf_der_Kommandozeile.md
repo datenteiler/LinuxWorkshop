@@ -1,5 +1,7 @@
 # Die Linux-Kommandozeile für den Arbeitsalltag
 
+**Dozent:** Christian Imhorst
+
 ```bash
  _______________________________________
 / The Linux philosophy is 'Laugh in     \
@@ -627,12 +629,261 @@ tmux attach -t heartbeat
 
 ## Dienste starten und stoppen
 
-Unter Linux ist ein Dienst eine Anwendung, die im Hintergrund läuft und darauf wartet, dass wir sie benutzen.
+Unter Linux ist ein Dienst eine Anwendung, die im Hintergrund läuft und darauf wartet, dass wir sie benutzen. Es gibt dutzende von Dienste, die bereits installiert sind. Andere werden zusammen mit Programmen installiert oder von Admins selber geschrieben. Zuerst schauen wir uns an, wie wir Dienste unter Linux starten, stoppen und neu starten können.
 
+### Grundbegriffe
+
+| Begriff | Bedeutung |
+|---|---|
+| **systemd** | Init-System, Prozess mit PID 1. Startet und überwacht Dienste |
+| **Unit** | Beschreibungsdatei für etwas, das systemd verwaltet. Typ steht in der Endung |
+| **Service** (`.service`) | Ein Dienst/Programm (z. B. `sudo systemctl cat ssh.service`) |
+| **Timer** (`.timer`) | Löst eine andere Unit (meist `.service`) zeitgesteuert aus. Ersatz für `cron` |
+| **Target** (`.target`) | Gruppe von Units/Zielzustand (z. B. `multi-user.target`, `timers.target`) |
+| **Socket**, **Mount**, **Path** | Weitere Unit-Typen |
+| **journal** | Zentrales Log von systemd, Abfrage mit `journalctl` |
+
+### Dienste verwalten mit `systemctl`
+
+Befehle, die etwas **ändern**, brauchen Administratorrechte (`sudo`). Lesende Befehle (`status`, `is-active`, `list-units`) gehen ohne.
+
+| Aufgabe | Befehl |
+|---|---|
+| Starten | `sudo systemctl start chrony` |
+| Stoppen | `sudo systemctl stop chrony` |
+| Neu starten (stoppen + starten) | `sudo systemctl restart chrony` |
+| Alle Unit-Dateien neu einzulesen | `sudo systemctl daemon-reload` |
+| Beim Boot aktivieren | `sudo systemctl enable chrony` |
+| Aktivieren **und** sofort starten | `sudo systemctl enable --now chrony` |
+| Deaktivieren **und** sofort stoppen | `sudo systemctl disable --now chrony` |
+| Komplett sperren (auch manueller Start verhindert) | `sudo systemctl mask NAME` / `unmask NAME` |
+
+`.service` darf man weglassen (`chrony` = `chrony.service`).
+
+### `systemctl status` lesen
+
+```text
+● ssh.service - OpenBSD Secure Shell server
+     Loaded: loaded (/usr/lib/systemd/system/ssh.service; enabled; preset: enabled)
+     Active: active (running) since Sun 2026-11-29 09:12:03 CET; 13h ago
+   Main PID: 842 (sshd)
+      Tasks: 1 (limit: 9498)
+     Memory: 5.1M
+        CPU: 312ms
+     CGroup: /system.slice/ssh.service
+             └─842 "sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups"
+
+Nov 29 09:12:03 ws-vm01 systemd[1]: Started ssh.service - OpenBSD Secure Shell server.
+```
+
+*(Format-Beispiel, Werte und Pfade variieren.)*
+
+| Zeile | Bedeutung |
+|---|---|
+| `●` (Punkt) | grün = aktiv, rot = fehlgeschlagen, weiß/grau = inaktiv |
+| `Loaded:` | Pfad der Unit-Datei, `enabled`/`disabled` = Start beim Boot |
+| `Active:` | `active (running)`, `inactive (dead)`, `failed`, `activating`; dazu Zeitpunkt |
+| `Main PID` | PID des Hauptprozesses (mit `ps -p PID` weiter untersuchbar) |
+| `CGroup` | Alle Prozesse des Dienstes |
+| Logzeilen darunter | Die letzten Zeilen aus dem Journal |
+
+### Einen eigenen Dienst erstellen
+
+Wie Dienste mit Systemd funktionieren erklärt sich oft am besten, wenn man schonmal einen eigenen Dienst geschrieben hat. Aus dem Heartbeat-Prozess wird ein Dienst. Dazu erstellen wir eine leere Unit-Datei mit einem Editor:
 
 ```bash
-sudo timedatectl set-timezone Europe/Berlin
+nano /etc/systemd/system/heartbeat.service
 ```
+
+In diese Datei schreiben wir folgenden Inhalt, der unseren Dienst ausmacht:
+
+```ini
+[Unit]
+Description=Heartbeat tick every 5 seconds
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/bin/bash -c 'while true; do echo "tick $(/usr/bin/date +%%T)"; sleep 5; done'
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target   
+```
+
+Für eine systemd-Unit muss das Prozentzeichen der Option bei `date` verdoppelt werden, andernfalls ersetzt `systemd` Zeichenfolgen, die mit `%` beginnen, beim Laden der Unit mit Werten wie z.B. `%T` durch `/tmp`.
+
+Service-Units wie unsere sind wie folgt aufgebaut:
+
+| Abschnitt | Zweck |
+|---|---|
+| `[Unit]` | Beschreibung, Abhängigkeiten und Reihenfolge |
+| `[Service]` | Wie der Prozess gestartet und überwacht wird |
+| `[Install]` | Wnn soll der Dienst beim Boot starten (`enable`) |
+
+Die Optionen in `[Unit]` sind:
+
+| Option | Bedeutung |
+|---|---|
+| `Description=` | Text für `status` und Listen |
+| `After=` / `Before=` | **Reihenfolge** (erst nach XYZ starten). Erzwingt **nicht**, dass XYZ läuft |
+| `Wants=` / `Requires=` | **Abhängigkeit** (`Wants`: weich, `Requires`: hart). Meist zusammen mit `After=` |
+| `OnFailure=` | Unit, die bei Fehlschlag gestartet wird (z. B. Benachrichtigung) |
+
+Die Optionen in `[Service]` sind:
+
+| Option | Bedeutung |
+|---|---|
+| `Type=` | `simple`, der gestartete Prozess *ist* der Dienst oder `oneshot`, das Programm läuft einmal und endet |
+| `ExecStart=` | Befehl, der den Dienst startet mit absolutem Pfad zum Programm  |
+| `Restart=` | `no` (Standard), `on-failure`, `always`  |
+
+Die Option in `[Install]`:
+
+| Option | Bedeutung |
+|---|---|
+| `WantedBy=` | `multi-user.target`, normaler Boot ohne GUI auf dem Server. Für Desktop wäre es `graphical.target` |
+
+Prüfen wir, ob unsere Service-Datei in Ordnung ist, oder Fehler enthält:
+
+```bash
+sudo systemd-analyze verify --recursive-errors=no heartbeat.service
+```
+
+Ist alles in Ordnung, aktivieren wir den Service und starten ihn gleich. Anschließend wird die Unit-Dateien (nach jeder Änderung) neu eingelesen:
+
+```bash
+sudo systemctl enable heartbeat.service --now
+ Created symlink '/etc/systemd/system/multi-user.target.wants/heartbeat.service' → '/etc/systemd/system/heartbeat.service'.
+sudo systemctl daemon-reload
+```
+
+Diesen Dienst können wir jetzt mit `restart` neu starte, oder stoppen mit `stop`, oder ganz auschalten mit `disable`. Davor schauen wir aber in die Log-Dateien:
+
+### Logs lesen mit `journalctl`
+
+| Aufgabe | Befehl |
+|---|---|
+| Log eines Dienstes | `journalctl -u NAME` |
+| Nur die letzten 50 Zeilen | `journalctl -u NAME -n 50` |
+| Live mitlesen (wie `tail -f`) | `journalctl -u NAME -f` |
+| Seit dem letzten Boot | `journalctl -u NAME -b` |
+| Zeitraum | `journalctl -u NAME --since "1 hour ago"` oder `--since today` |
+| Nur Fehler und schlimmer | `journalctl -u NAME -p err` |
+| Ohne Pager | `journalctl -u NAME --no-pager` |
+| Eigene Benutzer-Dienste | `journalctl --user -u NAME` |
+
+Das Journal darf man als normaler Benutzer nur lesen, wenn man in der Gruppe `adm` oder `systemd-journal` ist (sonst fehlen Einträge, mit Hinweis) oder `sudo` verwendet.
+
+```bash
+journalctl -u heartbeat -f
+```
+
+### User-Dienste (ohne root)
+
+Jeder Benutzer hat eine eigene systemd-Instanz und kann eigene Dienste ganz ohne Administrator-Rechte im eigenen Home-Verzeichnis erstellen.
+
+```bash
+mkdir -p ~/.config/systemd/user
+nano ~/.config/systemd/user/userbeat.service
+```
+Die wichtigste Änderung ist `WantedBy=default.target` im Abschnitt `[Install]`:
+
+```ini
+[Unit]
+Description=Userbeat tack every 6 seconds
+
+[Service]
+Type=simple
+ExecStart=/bin/bash -c 'while true; do echo "tack $(/usr/bin/date +%%T)"; sleep 6; done'
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
+```
+Dann ohne `sudo` den Dienst installieren:
+
+```bash
+systemctl --user enable userbeat --now
+systemctl --user daemon-reload
+journalctl --user -u userbeat
+```
+User-Dienste laufen nur **solange man angemeldet ist**. Sie starten bei Anmeldung und enden mit Abmeldung. Sollen die User-Dienste Dauerhaft ohne Anmeldung ausgeführt werden: `sudo loginctl enable-linger BENUTZER`. Dann starten sie beim Boot und laufen weiter.
+
+| Hinweis | Erklärung |
+|---|---|
+| Alle Befehle mit `--user`, **ohne** `sudo` | Sonst verwaltet man die System-Instanz |
+| `%h` in Unit-Dateien Pfad des Home-Verzeichnisses | z. B. `ExecStart=%h/bin/diagnose.sh` |
+| Benutzer-Dienste laufen nur **solange man angemeldet ist** | Sie starten bei der ersten Anmeldung und enden mit der letzten Abmeldung |
+| Dauerhaft ohne Anmeldung | `sudo loginctl enable-linger BENUTZER`. Dann starten sie beim Boot und laufen weiter |
+
+### systemd-Timer -- ein Ersatz für `cron`
+
+Cron ist ein Unix-Dienst, der Programme nach einem festgelegten Zeitplan automatisch startet. Zeitpläne stehen in sogenannten Crontab-Dateien und verwenden meist fünf Felder für Minute, Stunde, Tag des Monats, Monat und Wochentag.
+
+Ein systemd-Timer löst eine **Service-Unit gleichen Namens** aus (`backup.timer` startet `backup.service`). Man schreibt also **zwei Dateien**: Service (was) und Timer (wann).
+
+Für unseren Heartbeat-Dienst erstellen wir eine Timer-Unit unter `/etc/systemd/system/heartbeat.timer`:
+
+```ini
+[Unit]
+Description=Systemdiagnose taeglich um 07:00
+
+[Timer]
+OnCalendar=*-*-* 07:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+Das `[Install]` steht nur in der **Timer**-Datei. Die Service-Datei wird nicht aktiviert, der Timer startet sie.
+
+**Kalender-Zeitpunkte (`OnCalendar=`)**, Format: `Wochentag Jahr-Monat-Tag Stunde:Minute:Sekunde`
+
+| Ausdruck | Bedeutung |
+|---|---|
+| `daily`, `hourly`, `weekly`, `monthly` | Kurzformen (täglich 00:00, stündlich zur vollen Stunde, ...) |
+| `*-*-* 07:00:00` | Täglich 07:00 |
+| `Mon..Fri 07:00` | Montag bis Freitag um 07:00 |
+| `Mon *-*-* 06:30` | Jeden Montag 06:30 |
+| `*:0/15` | Alle 15 Minuten |
+| `*-*-01 03:00` | Am Ersten jedes Monats um 03:00 |
+
+Bevor man den Timer aktiviert, kann man die Zeitangabe überprüfen, ob alles richtig ist:
+
+```bash
+systemd-analyze calendar '*-*-* 07:00:00'
+systemd-analyze calendar 'Mon..Fri 07:00' --iterations=3
+```
+Es können auch relative Zeitpunkte gewählt werden:
+
+| Option | Bedeutung |
+|---|---|
+| `OnBootSec=5min` | 5 Minuten nach dem Systemstart |
+| `OnStartupSec=` | Nach Start des systemd-Managers (bei Benutzer-Timern: nach Anmeldung) |
+| `OnUnitActiveSec=1h` | 1 Stunde nach dem **letzten Start** des Service (wiederkehrend) |
+| `OnUnitInactiveSec=` | Nach dem **Ende** des Service |
+| `Persistent=true` | War der Rechner zur Zeit aus, wird der Lauf **nachgeholt**, sobald er wieder läuft (nur bei `OnCalendar=`). Das kann `cron` nicht |
+
+Beispiel "5 Minuten nach dem Boot, danach stündlich": `OnBootSec=5min` plus `OnUnitActiveSec=1h`.
+
+Anstatt der Service-Unit wird der Timer aktiviert, der dann den Service startet:
+
+```bash
+sudo systemctl enable --now heartbeat.timer
+sudo systemctl daemon-reload
+systemctl list-timers --all
+```
+
+**Kontrolle:**
+
+```text
+NEXT                        LEFT          LAST  PASSED  UNIT             ACTIVATES
+Mon 2026-11-30 07:00:00 CET 8h left       -     -       heartbeat.timer  heartbeat.service
+```
+
+Für eigene Timer muss man kein root sein. Wie bei den Service-Units kann man auch eigene Timer-Dateien unter `~/.config/systemd/user/` erstellen.
 
 ## 4. Einführung in einfache Shell-Skripte zur Automatisierung
 
