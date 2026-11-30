@@ -1,0 +1,653 @@
+# Die Linux-Kommandozeile für den Arbeitsalltag
+
+```bash
+ _______________________________________
+/ The Linux philosophy is 'Laugh in     \
+| the face of danger'. Oops. Wrong one. |
+| 'Do it yourself'. Yes, that is it!    |
+ \     --Linus Torvalds                 /
+ ---------------------------------------
+   \
+    \
+        .--.
+       |o_o |
+       |:_/ |
+      //   \ \
+     (|     | )
+    /'\_   _/`\
+    \___)=(___/
+
+```
+
+## 0. Vorbereitungen
+
+Für den Workshop wird Ubuntu 26.04 als Server-Variante, inklusive openSSH-Server, in einer virtuellen Maschine (VM) installiert. Für die VM reichen **4096 MB (4 GB) Arbeitsspeicher (RAM)** mit **2 Prozessor-Kernen** und **25 GB Festplatte**.
+
+Nach dem Neustart der virtuellen Maschine weden alle Updates installiert und für den SSH-Zugriff der entsprechende Dienst aktiviert:
+
+```bash
+# Alle Updates machen
+sudo apt update && sudo apt full-upgrade -y
+# SSH aktivieren und gleich starten
+sudo systemctl enable ssh --now
+# Prüfen ob der Dienst läuft
+sudo systemctl status ssh
+# Anschließend die VM herunterfahren
+sudo shutdown -h now
+```
+
+### Konfiguration der Portweiterleitung in VirtualBox
+Damit im Terminal über SSH auf die VM zugegriffen werden kann, muss in VirtualBox der SSH-Port (22) auf einen freien Port des Host-Computers weitergeleitet werden. Wenn die VM ausgeschaltet ist, wird dafür unter  **Einstellungen > Netzwerk > Adapter 1** (muss auf NAT stehen) **Portweiterleitung** geöffnet und eine neue Regel mit folgenden Werten hinzugefügt:
+
+| Name | Protokoll | Host-IP | Host-Port | Gast-IP | Gast-Port |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| SSH | TCP | 127.0.0.1 | 2222 | (leer) | 22 |
+
+**Hinweis:** Die Host-IP kann leer bleiben oder auf 127.0.0.1 gesetzt werden, um den Zugriff auf den lokalen Host zu beschränken. Der Host-Port (hier 2222) muss ein freier Port auf dem Computer sein. ⁠
+
+Nach dem die VM wieder gestartet wurde, kann man sich im Terminal unter Windows oder Linux mit SSH zum Ubuntu-Gast verbinden:
+
+```bash
+ssh -p 2222 christan@localhost
+```
+
+Der Parameter `-p 2222` ist nur nötig, weil VirtualBox standardmäßig ein eigenes, vom Host-PC abgeschottetes Netzwerk benutzt. Wenn Gast und Host im selben Netzwerk sind oder **Virt-Manager** für die VM genutzt wird, benötigt man keine Port-Weiterleitung. Dann benutzt man einfach die IP-Adresse der Gast-VM, beispielsweise `ssh christian@192.168.200.10`. 
+
+### Schlüssel erstellen für sicheren Zugriff
+Da Passwörter erraten werden können, nutzt man sichere private Schlüssel, um sich mit dem Server zu verbinden. Für die Erstellung des Schlüssels wird der Befehl `ssh-keygen` benutzt. Die Option `-t` bestimmt den Verschlüsselungsalgorithmus, `-C` ist ein Kommentar und `-f` der Speicherort:
+
+```bash
+ssh-keygen -t ed25519 -C "christian@ubuntu01" -f ~/.ssh/id_ubuntu01
+```
+
+Das Passwort, das erstellt werden kann, ist optional. Lässt man es leer, kann man sich einfach ohne Passwort anmelden. Das ist in einer Testumgebung gut, in einer Produktivumgebung ist es besser mit Passwort. Dabei entstehen im eigenen Verzeichnis `~/.ssh` zwei neue Dateien:
+
+* `id_ubuntu01` -- privater Schlüssel (bleibt lokal)
+* `id_ubuntu01.pup` -- öffentlicher Schlüssel (wird übertragen)
+
+Der öffentliche Schlüssel wird dann auf den Server übertragen:
+
+```bash
+ssh-copy-id -p 2222 -i ~/.ssh/id_ubuntu01.pub christian@localhost
+```
+
+Windows hat kein `ssh-copy-id`. Ist man aber mit dem Passwort auf dem Server angemeldet, kann der Inhalt der Datei `id_ubuntu01.pup` vom Host in die Datei `~/.ssh/authorized_keys` auf dem Gast **ubuntu01** mit einem Texteditor wie `nano` eingetragen werden.
+
+Anschließend logged man sich mit dem Schlüssel auf dem Ubuntu-Server ein:
+
+```bash
+ssh -p 2222 -i ~/.ssh/id_ubuntu01 christian@localhost
+```
+
+Damit ist die Lernumgebung eingerichtet.
+
+> **Keine VM? Kein Problem!** 
+>
+> Linux kostet keine Lizenzgebühren und hat keine hohehn Hardware-Anforderungen. Es lässt sich textbasiert steuern und beliebig oft automatisiert klonen. Genau diese Vielfalt ist unser größter Vorteil: 
+> 1. Verschiedene Linux-Versionen (Distributionen) kostenfrei und ohne Account testen bei [Distrosea](https://distrosea.com/de/). Für diesen Kurs (L|X|K)Ubuntu starten, das Terminal öffnen und da das Tastatur-Layout mit dem Befehl `setxkbmap de` auf deutsch umstellen.
+> 2. Die [Google Cloud Shell](https://shell.cloud.google.com/) ist eine kostenlose, browserbasierte Linux-Shell-Umgebung (Ubuntu/Debian-basiert), die eine Kommandozeile auf der Google Cloud Platform ermöglicht. Vorraussetzung ist ein Google-Account.
+> 3. Eine weitere Möglihkeit ist Github Codespaces, eine cloud-basierte Entwicklungsumgebung, die von GitHub bereitgestellt wird. Für persönliche GitHub-Konten gibt es ein monatliches Gratis-Kontingent.
+ 
+
+## 1. Navigation und Arbeiten im Dateisystem
+Auf einem Linux-Server ohne grafische Benutzeroberfläche (GUI) wird im **Terminal**, in der **Kommandozeile** (Command Line Interface, CLI) mit der **Shell** gearbeitet. In der Regel heißt die Shell **Bash** unter Linux, es gibt aber noch andere Shells, wie Zsh oder Fish und andere. Mit einem **Prompt** wie `christian@ubuntu01:~$` wartet die Kommandozeile auf eine Eingabe, also einen Befehl wie `pwd`, `whoami` oder `hostnamectl`:
+
+```bash
+christian@ubuntu01:~$ pwd         # Wo bin ich?
+/home/christian
+christian@ubuntu01:~$ whoami      # Wer bin ich?
+christian
+christian@ubuntu01:~$ hostnamectl # Was bin ich? (gekürzt)
+ Static hostname: ubuntu01
+       Icon name: computer-vm
+         Chassis: vm 🖴
+Operating System: Ubuntu 26.04.1 LTS              
+          Kernel: Linux 7.0.0-44-generic
+    Architecture: x86-64
+```
+Im weiteren Verlauf wird der Prompt nicht mehr gezeigt, sondern nur noch der jeweilige Befehl und was er ausgibt.
+
+### Kleine "Überlebensregeln" für die Kommandozeile
+
+| Taste | Wirkung |
+|---|---|
+| **Tab** | Befehl/Pfad automatisch vervollständigen (bester Zeitgewinn!) |
+| **↑ / ↓** | Frühere Befehle aus der History. Der Befehl `history` zeigt (fast) alle früheren Befehle an|
+| **Strg+C** | Laufenden Befehl abbrechen |
+| **Strg+Shift+C** | Text kopieren und mit ****Strg+Shift+V** wieder einfügen |
+| **Strg+L** (oder `clear`) | Bildschirm leeren |
+| **Strg+U** | Zeile leeren |
+| **Esc+.** | Das letzte Argument wieder einfügen |
+| **Strg+A / Strg+E** | Cursor an Zeilenanfang / Zeilenende |
+
+### Eine Tour durch Linux - Die Dateisystemstruktur
+Im Gegensatz zu Windows besitzt Linux kein physisches Laufwerk wie `C:` als Basis für das Dateisystem. Stattdessen verwendet es ein logisches Dateisystem. An der Spitze der Dateisystemstruktur befindet sich `/`, das oft als **root** oder Wurzel bezeichnet wird. Wie bei einem Baum verzweigen sich die anderen Verzeichnisse von dieser Wurzel. Der Befehl, um diese Baumstruktur anzuzeigen heißt `tree`:
+
+```bash
+tree / -L1
+/
+├── bin -> usr/bin             # bei Ubuntu Verweise nach /usr/bin usw. (Symlinks)
+├── boot                       # Bootdateien und Kernel-Images
+├── cdrom                      # Möglicher Einhängepunkt für CD/DVD-Medien, meist eher unter /media
+├── dev                        # Gerätedateien (auch /dev/null oder die Festplatte(n))
+├── etc                        # Konfigurationsdateien des Systems
+├── home                       # Benutzerverzeichnisse z.B. /home/christian
+├── lib -> usr/lib             # Bibliotheken (Symlinks)
+├── lib64 -> usr/lib64         # Bibliotheken (Symlinks)
+├── lost+found                 # Dateisystem-Verzeichnis
+├── media                      # Wechselmedien, die automatisch eingehängt werden. USB-Sticks oder externe Laufwerke
+├── mnt                        # Eingängepunkt für Dateisysteme, die jemand vorübergehend manuell einbindet
+├── opt                        # Für optionale Programme, die nicht über die Paketverwaltung installiert werden
+├── proc                       # virtuelle Dateisysteme (Prozess-/Kernelinfos)
+├── root                       # Home-Verzeichnis des Administrators root
+├── run                        # enthält flüchtige Laufzeitdaten
+├── sbin -> usr/sbin           # bei Ubuntu Verweise nach /usr/bin usw. (Symlinks)
+├── snap                       # Ubuntu-spezifisch für installierte Snap-Anwendungen 
+├── srv                        # Für Daten gedacht, die ein Dienst des Systems bereitstellt, z.B. Website-Dateien
+├── sys                        # virtuelle Dateisysteme (Prozess-/Kernelinfos)
+├── tmp                        # temporäre Dateien (jeder darf schreiben, wird bei einem Neustart geleert)
+├── usr                        # installierte Programme und Bibliotheken
+└── var                        # veränderliche Daten, wie Logdateien in /var/log
+```
+
+Um von der Kommandozeile aus durch das Dateissystem navigieren zu können, ist es wichtig, diese Verzeichnisse zu verstehen.
+
+### Basisbefehle
+
+| Befehl | Bedeutung | Praxis-Beispiel |
+| :--- | :--- | :--- |
+| `pwd` | Zeigt das aktuelle Arbeitsverzeichnis an | `pwd` |
+| `ls` | Listet alle Dateien (außer den versteckten auf | `ls` |
+| `ls -lah` | Listet alle Dateien inkl. versteckten (`.`) detailliert und in lesbarer Größe (`-h`) auf | `ls -lah ~` |
+| `ll` | Ist ein Alias von `ls -alF` | `ll ~` |
+| `cd <pfad>` | Wechselt das Verzeichnis (*change directory*) `cd -` springt zum letzten Verzeichnis zurück | `cd /var/log` |
+| `df -h` | Zeigt freien Speicherplatz auf allen eingehängten Festplatten/Partitionen | `df -h` |
+| `du -sh *` | Zeigt die Gesamtgröße aller Unterordner im aktuellen Verzeichnis | `du -sh /usr/bin/*` |
+| `find <pfad> -name "<muster>"` | Sucht gezielt nach Dateien | `find . -name "*passwd*" 2> /dev/null` |
+| `whereis` | Sucht nach Binärdateien | `whereis tar` |
+| `which` | Liefert nur Binärdateien, die in der `PATH`-Variablen stehen | `which tar` |
+
+### Anatomie eines Befehls
+
+```text
+ls   -l   -a   /etc
+│    │    │    └── Argument (worauf?)
+│    └────┴─────── Optionen (wie?)   → kurz: -l, lang: --all
+└─────────────────── Befehl (was?)
+```
+
+Kurze Optionen lassen sich kombinieren: `ls -l -a` = `ls -la`. Lange Optionen beginnen mit zwei Strichen (`--all`).
+
+### Verzeichnisse und Dateien anlegen und wieder löschen
+
+| Befehl | Bedeutung | Praxis-Beispiel |
+| :--- | :--- | :--- |
+| `mkdir` | Legt ein Verzeichnis an (*make directory*)| `mkdir ~/daten` |
+| `mkdir -p` | Legt ein Eltern-Verzeichnis an, falls sie fehlen | `mkdir -p daten/weitere/dateien` |
+| `touch` | Eine leere Datei anlegen | `touch daten/datei.txt` |
+| `echo` | Text auf der Kommandozeile ausgeben und mit `>` in eine Datei umleiten | `echo "Hallo" > daten/hallo.txt` |
+| `cat` | Inhalt der Textdatei auslesen, mit `lolcat` bunt | `cat hallo.txt` |
+| `cat` | Inhalt mit dem Umleitungs-Operator `>` in eine Textdatei schreiben, mit `>>` anhängen | `cat > hallo.txt` |
+| `cp` | Eine Datei kopieren (*copy*) | `cp daten/datei.txt``daten/weitere/kopie.txt` |
+| `mv` | Eine Datei verschieben oder umbennen (*move*) | `mv daten/datei.txt``daten/meine_datei.txt` |
+| `rmdir` | Verzeichnisse löschen, wenn sie leer sind (*remove directory*) | `rmdir daten/weitere/dateien` |
+| `rm` | Datei löschen, `-i` fragt nach, `-r` löscht Dateien rekursiv inkl. Verzeichnis, `-f` löscht ohne Gnade | `rm -rf ~/daten` | 
+
+Der Befehl `rm` kann sehr gefährlich sein, besonders als `rm -rf`, weil er ohne nachzufragen alles löscht. Es gibt keinen Papierkorb und Fehler sind teuer. Kein `rm -rf` ohne gründliche Prüfung! Besser ist es, interaktiv zu löschen, und mit `rm -i` nachfragen lassen, ob gelöscht werden soll. Ein falsch gesetztes Leerzeichen wie in `rm -rf /home/christian/ daten/meine_datei.txt`, würde das ganze Home-Verzeichnis unwiederbringlich löschen.
+
+**Tipp:** Vor dem `rm` immer mit `ls` und demselben Muster an Argumenten und Optionen prüfen: Mit `ls -rf /home/christian/ daten/meine_datei.txt` werden alle Verzeichnisse und Dateien angezeigt, die ein `rm -rf` löschen würde:
+
+```bash
+ls -rf /home/christian/ daten/meine_datei.txt
+daten/meine_datei.txt
+
+/home/christian/:
+daten  .bash_logout  .bashrc  .ssh  .cache  .bash_history  .profile  ..  .
+```
+
+### Hilfe bekommen
+
+Nahezu alle Befehle, Anwendungen und Dienstprogramme unter Linux haben eigene Hilfedateien.
+
+| Befehl | Bedeutung | Beispiel |
+| :--- | :--- | :--- |
+| `befehl --help` | Kurzübersicht der Optionen | `ls --help` |
+| `less` | Ein Terminalprogramm zum seitenweisen Anzeigen von Textdateien bzw. Hilfedatein | `ls --help \| less` |
+| `man befehl` | Ausführliche Handbuchseite (Beenden mit **q**, Suchen mit **/**) | `man grep` |
+| `type befehl` | Ist es ein Programm, Alias oder Shell-Builtin? | `type cd` |
+| `which befehl` | Wo liegt das Programm? | `which ls` |
+| `apropos stichwort` | Handbuchseiten nach Stichwort suchen | `apropos copy` |
+
+Die Doppelstriche `--` stehen vor Optionen, die aus einem ganzen Wort bestehen `--help` und ein einfacher Strich, wenn die Option nur aus dem ersten Buchstaben besteht `-h`.
+
+Ruft man die Handbuchseiten mit `man` auf, kann man sie mit `/Suchbegriff` durchsuchen. Mit `n` sucht man weiter und mit `N` rückwärts. Mit `q` schließt man die Manpage.
+
+### Filtern mit `grep`
+
+Auf der Kommandozeile sucht man häufig nach Schlüsselwörtern, dabei hilft der Befehl `grep`. Der Befehl wird auch häufig eingesetzt, wenn die Ausgabe des einen Befehls über die Pipeline `|` mit `grep` nach bestimmten Begriffen durchsucht werden soll.
+
+| Bedeutung | Beispiel |
+| :--- | :--- |
+| Einen gesuchten Befehl aus `history` mit `grep` filtern | `history \| grep cd` |
+| Groß-/Kleinschreibung ignorieren | `history \| grep -i hallo` |
+| Mehrere Muster mit erweitertem Regex (`-E`) | `history \| grep -E -i 'find\|which\|whereis'` |
+| Anzahl der Treffer zählen | `history \| grep cat \| wc -l` |
+| Nur die ersten 3 Treffer anzeigen | `history \| grep "git" \| head -3` |
+| Suchen in einer Datei. **Useless use of cat**, weil `grep` die Datei selbst öffnen kann | `cat /var/log/syslog \| grep -i "error"` |
+| **Besser**: Datei direkt als Argument für die Suche mitgeben | `grep -i "error" /var/log/syslog` |
+| Rekursive Suche in einem Verzeichnisbaum | `grep -r "Spock" trekki/` *) |
+
+*) Um nach Zitaten von Mr. Spock zu suchen, werden ein paar Dateien mit Zitaten aus Star Trek benötigt. Das ist mit wenigen Zeilen schnell erledigt:
+
+```bash
+sudo apt install -y fortunes
+mkdir trekki
+for i in {1..10}; do fortune startrek > trekki/dateiname$i.txt; done
+```
+
+## 2. Benutzer und Rechteverwaltung
+
+```bash
+ ________________________________________
+/ Linux is user friendly. It is just     \
+| very picky about who its friends are.  |
+\    -- Anonymous, Usenet                /
+ ----------------------------------------
+     \
+      \
+          oO)-.                       .-(Oo
+         /__  _\                     /_  __\
+         \  \(  |     ()~()         |  )/  /
+          \__|\ |    (-___-)        | /|__/
+          '  '--'    ==`-'==        '--'  '
+
+```
+Um unter Linux Dateien und Verzeichnisse vor unbefugtem Zugriff oder Verfälschung zu schützen, werden nur ausgewählten Benutzerinnen und Benutzern die Rechte zum Lesen, Schreiben (d.h. Verändern) oder Ausführen von Dateien gewährt. Man kann
+für jede Datei und jedes Verzeichnis den Berechtigungsstatus für die Eigentümerin der Datei, für bestimmte Benutzergruppen und für alle anderen festlegen. Für ein Mehrbenutzer-Betriebssystem, das unternehmensweit arbeitet, eine unbedingte Notwendigkeit.
+
+### Verschiedene Arten von Benutzern
+Der Benutzer *root* ist in Linux allmächtig und darf im System im Prinzip alles machen. Andere dagegen sind in ihrer "Be-
+wegungsfreiheit" eingeschränkt. Diese anderen Benutzer werden normalerweise in Gruppen zusammengefasst, in
+denen alle im Allgemeinen eine ähnliche Funktion haben:
+
+| Befehl | Bedeutung | Beispiel |
+| :--- | :--- | :--- |
+| `id` | Zeigt Informationen über den Benutzer und Gruppen | `id root` |
+| `groups` | Zeigt die Gruppenmitgliedschaft eines Benutzers an | `groups root` |
+
+Unter Linux gehört jeder Prozess und jede Datei einem Benutzer und einer Gruppe. Der Kernel entscheidet bei jedem Zugriff anhand von Zahlen (UID/GID), nicht anhand von Namen.
+
+| Kontotyp | UID-Bereich (Ubuntu) | Beispiele | Anmeldung |
+|---|---|---|---|
+| **root** | 0 | `root` | Auf Ubuntu per SSH und Passwort meist deaktiviert, Arbeit über `sudo` |
+| **Systembenutzer** | 1–999 | `daemon`, `syslog`, `www-data` | Keine. Shell ist `/usr/sbin/nologin`. Dienste laufen unter eigenen Konten, damit ein Fehler nicht das ganze System betrifft |
+| **Normale Benutzer** | ab 1000 | `christian` | Ja |
+| **nobody** | 65534 | `nobody` | Platzhalter ohne Rechte |
+
+Der Benutzer `christian` ist in den folgenden Gruppen:
+
+| Gruppe | Zweck |
+|--------|-------|
+| `christian` | Persönliche Hauptgruppe (wird beim Anlegen des Benutzers automatisch erstellt) |
+| `adm` | Lesezugriff auf System-Logs in `/var/log` |
+| `cdrom` | Zugriff auf CD/DVD-Laufwerke |
+| `sudo` | **Wichtigste Gruppe** – erlaubt die Ausführung von Befehlen mit `sudo` (root-Rechte) |
+| `dip` | „Dial-up IP" – historisch für Modem-Verbindungen, heute weitgehend überflüssig |
+| `plugdev` | Zugriff auf USB-Sticks, externe Festplatten und andere Wechseldatenträger |
+| `users` | Allgemeine Gruppe für reguläre Benutzer (GID 100), wenig praktische Bedeutung |
+| `lxd` | Zugriff auf **LXD-Container** (Linux-Container, ähnlich Docker) – wird bei der Installation von LXD automatisch hinzugefügt |
+
+### Wichtige Dateien
+
+Die Informationen über Benutzer-IDs befinden sich in diesen Dateien:
+
+| Datei | Inhalt | Lesbar für | Hinweis |
+|---|---|---|---|
+| `/etc/passwd` | Benutzerkonten (Name, UID, GID, Home, Shell) | alle | Trotz Namen **keine** Passwörter mehr |
+| `/etc/shadow` | Passwort-Hashes, Ablaufdaten | nur root (und Gruppe `shadow`) | Nie ausgeben oder weitergeben. |
+| `/etc/group` | Gruppen und ihre Mitglieder | alle | |
+| `/etc/sudoers`, `/etc/sudoers.d/` | Wer darf was als wer ausführen | nur root | **Nie mit einem normalen Editor ändern**, immer `visudo` (prüft die Syntax) |
+
+In der Datei `/etc/sudoers` kann man mit `visudo` bestimmte Benutzer oder auch Gruppen (`%admin` statt `christian`) für bestimmte Befehle berechtigen, entspricht aber nicht *Best-Practice*:
+
+```bash
+# Allow user christian to update
+christian ALL=(root) NOPASSWD: /usr/bin/apt update, /usr/bin/apt upgrade
+```
+
+### Berechtigungen setzen
+
+Jeder Datei muss eine bestimmte Berechtigungsstufe zugewiesen werden. Die drei Berechtigungsstufen sind:
+
+| Recht | Symbol | Wert | Bei **Dateien** | Bei **Verzeichnissen** |
+|---|---|---|---|---|
+| Lesen | `r` | 4 | Inhalt lesen (`cat`, `less`) | **Namen** der Einträge auflisten (`ls`) |
+| Schreiben | `w` | 2 | Inhalt ändern | Einträge **anlegen, umbenennen, löschen** (zusammen mit `x`) |
+| Ausführen | `x` | 1 | Als Programm/Skript ausführen | **Betreten** (`cd`) und auf enthaltene Dateien **zugreifen** (Zugriffsweg) |
+
+Berechtigt werden Benutzer und Gruppen auf Dateien und Verzeichnisse. Schauen wir uns das mit `ls` einmal näher an:
+
+```bash
+ls -ld ~
+drwxr-x--- 6 christian christian 4096 Nov 28 22:00 /home/christian
+| |  |  |  |    |           |      |       |           |
+| |  |  |  |    |           |      |       |           └── Das Vereichnis
+| |  |  |  |    |           |      |       └────────────── Datum der letzten Änderungen
+| |  |  |  |    |           |      └────────────────────── Verzeichnigröße (nicht des Inhalt)
+| |  |  |  |    |           └───────────────────────────── Gruppe, die dem Verzeichnis zugeordnet ist
+| |  |  |  |    └───────────────────────────────────────── Benutzer, dem das Verzeichnis gehört
+| |  |  |  └────────────────────────────────────────────── Anzahl der Hardlinks (= Anzahl der Unterordner + 2)
+│ │  │  └───────────────────────────────────────────────── Andere (others, "o"): alle übrigen Benutzer
+│ │  └──────────────────────────────────────────────────── Gruppe (group,  "g")
+│ └─────────────────────────────────────────────────────── Besitzer (user, "u")
+└───────────────────────────────────────────────────────── Typ: - Datei, d Verzeichnis, l Link
+```
+
+1. **Löschen einer Datei hängt am Verzeichnis, nicht an der Datei.** Wer in einem Verzeichnis schreiben darf (`w` + `x`), kann dort Dateien löschen, auch fremde.
+2. **Ohne `x` auf einem Verzeichnis kommt man nicht hinein**, auch wenn die Datei selbst `rw-` hat. Jedes Verzeichnis **auf dem Weg** (der *Zugriffsweg*) braucht `x`.
+3. **Skripte brauchen `x`**, um direkt gestartet zu werden. Ohne `x` hilft `bash skript.sh` (dafür genügt `r`).
+
+**Numerische Darstellung:** Pro Gruppe addiert man r=4, w=2, x=1 und wenn er es nicht darf 0.
+
+| Beispiel | Rechnung | Zahl | Symbolisch |
+|---|---|---|---|
+| Lesen + Schreiben | 4+2 | 6 | `rw-` |
+| Lesen + Ausführen | 4+1 | 5 | `r-x` |
+| Alles | 4+2+1 | 7 | `rwx` |
+| Nichts | 0 | 0 | `---` |
+
+| Modus | Symbolisch | Typischer Einsatz |
+|---|---|---|
+| `644` | `rw-r--r--` | Normale Datei (Standard bei `umask 022`) |
+| `600` | `rw-------` | Privat: Schlüssel, Zugangsdaten |
+| `755` | `rwxr-xr-x` | Skripte/Programme, Verzeichnisse (offen) |
+| `750` | `rwxr-x---` | Skripte/Verzeichnisse nur für Besitzer und Gruppe |
+| `700` | `rwx------` | Privates Verzeichnis (`~/.ssh`) |
+| `777` | `rwxrwxrwx` | **Nicht verwenden.** Jeder darf alles ändern |
+
+Linux selbst weist Dateien (666) und Verzeichnissen (777) automatisch Basisberechtigungen zu. Da man das aus Sicherheitsgründen nicht möchte, werden sie mit `umask` (Maske für die Erzeugung von Benutzerdateien) geändert:
+
+| Neue Dateien | Neue Verzeichnisse | Berechtigungen |
+|---|---|---|
+| `666` | `777` | Linux Basisberechtigungen |
+| `-022` | `-022` | `umask` |
+| `644` | `755` | Aktuelle Berechtigung |
+
+Der `umask`-Wert ist nicht universell für alle Benutzer auf einem System und kann in der Datei  `.profile` für die eigenen
+Dateien und Verzeichnisse festlegt werden. Um den aktuellen Wert zu sehen, gibt man einfach den Befehl `umask` ein.
+
+Um eine neue Berechtigung zu setzen benutzt man den Befehl `chmod`, also *change mode*:
+
+```bash
+touch meins.txt
+ls -l meins.txt
+ -rw-rw-r-- 1 christian christian 0 Nov 29 12:33 meins.txt
+chmod -v 600 meins.txt 
+ mode of 'meins.txt' changed from 0664 (rw-rw-r--) to 0600 (rw-------)
+ls -l meins.txt 
+ -rw------- 1 christian christian 0 Nov 29 12:33 meins.txt
+```
+
+### Berechtigungen mit UGO ändern
+
+Die numerische Methode ist die üblichste zum Ändern der Berechtigungen, manche finden die symbolische Methode mit UGO intuitiver. 
+
+| Symbol | Bedeutung |
+|--------|-----------|
+| `u` | User (Eigentümer) |
+| `g` | Group |
+| `o` | Others |
+| `a` | **all** – gleichbedeutend mit `ugo` |
+
+Beide Vorgehensweisen funktionieren gleichermaßen gut. Wobei die symbolische etwas mehr kann.
+
+Die UGO-Syntax ist ziemlich einfach. Nach `chmod` folgt ein `u` für den Eigentümer, `g` für die Gruppe, `o` für die anderen Benutzer oder `a` für alles, je nachdem, wen man wie berechtigen will, gefolgt von einem der drei Operatoren:
+
+* - Entfernt eine Berechtigung
+* + Fügt eine Berechtigung hinzu
+* = Setzt eine Berechtigung
+
+Nach dem Operator folgt die Berechtigung (rwx) und schließlich der Name der Datei oder des Verzeichnisses:
+
+```bash
+umask 007
+mkdir -p workshop/{dir1,dir2}
+touch  workshop/{dir1,dir2}/datei
+ls -lR workshop/
+# Jetzt zur Besonderheit der UGO-Syntax
+chmod -vR a+X workshop/
+```
+Das `a` steht für alles, das große `X` ist bedingt: "Gib Execute-Berechtigung, außer es ist eine normale Datei, die noch nicht ausführbar ist."
+
+Ein kleines `x` dagegen wäre hier bedingunslos: "Gib Execute-Berechtigung, egal was die `umask` sagt." Z.B. wie hier mit den Schreibrechten (`w`):
+
+```bash
+chmod -vR a+w workshop/
+ mode of 'workshop/' changed from 0771 (rwxrwx--x) to 0773 (rwxrwx-wx)
+ mode of 'workshop/dir2' changed from 0771 (rwxrwx--x) to 0773 (rwxrwx-wx)
+ mode of 'workshop/dir2/datei' changed from 0660 (rw-rw----) to 0662 (rw-rw--w-)
+ mode of 'workshop/dir1' changed from 0771 (rwxrwx--x) to 0773 (rwxrwx-wx)
+ mode of 'workshop/dir1/datei' changed from 0660 (rw-rw----) to 0662 (rw-rw--w-)
+```
+
+Die Besitzer und Gruppen von Dateien werden mit `chgrp`, *change group*, bzw. `chown`, *change owner* geändert, wobei `chown` auch beides gleichzeitig kann.
+
+```bash
+sudo chown -v root:adm workshop/dir1/datei 
+ changed ownership of 'workshop/dir1/datei' from christian:christian to root:adm
+```
+
+### Spezielle Berechtigungen
+
+Zusätzlich zu den drei allgemeinen Berechtigungen rwx besitzt Linux drei spezielle Berechtigungen, die etwas komplizierter sind. Diese besonderen Berechtigungen sind das Setzen der Benutzer-ID (oder SUID), das Setzen der Gruppen-ID (SGID) und das Sticky Bit. Das SUID-Bit sagt bspw., dass jeder Benutzer die Datei mit den Berechtigungen des Eigentümers ausführen darf, diese Rechte aber nicht über die Benutzung dieser Datei hinausgehen. Um das SUID-Bit zu setzen, gibt man eine 4 vor den normalen Berechtigungen an: `chmod 4644 datei`. Für Gruppenberechtigungen eine 2 für das SGID-Bit: `chmod 2644 dateiname`.
+
+```bash
+ls -l /usr/bin/sudo
+ -rwsr-xr-x 1 root root 1090848 Aug 27 08:15 /usr/bin/sudo
+```
+
+In der ersten Gruppe der Berechtigungen (der für den Eigentümer) sieht man ein `s` anstelle eines `x`. Das ist die Art und Weise, wie Linux das gesetzte SUID-Bit repräsentiert. Jeder, der `sudo` benutzen darf, hat während er `sudo` benutzt, root-Rechte.   
+
+Der Sticky Bit ist ein Spezial-Erlaubnis-Bit, das nur auf Verzeichnissen sinnvoll ist. Es schränkt ein, wer Dateien darin löschen oder umbenennen darf:
+
+```bash
+ls -ld /tmp/
+drwxrwxrwt 13 root root 260 Nov 29 13:21 /tmp/
+```
+Wegen `rwxrwxrwx` darf jeder Benutzer Dateien anlegen, aber wegen des Sticky Bits `t` darf jeder nur seine eigenen Dateien löschen.
+
+## 3. Prozess und Systemverwaltung
+
+```bash
+ ____________________________________
+/ Never trust a computer you cannot  \
+| throw out a window.                |
+\     -- Steve Wozniak               /
+ -----------------------------------
+      \                    / \  //\
+       \    |\___/|      /   \//  \\
+            /0  0  \__  /    //  | \ \    
+           /     /  \/_/    //   |  \  \  
+           @_^_@'/   \/_   //    |   \   \ 
+           //_^_/     \/_ //     |    \    \
+        ( //) |        \///      |     \     \
+      ( / /) _|_ /   )  //       |      \     _\
+    ( // /) '/,_ _ _/  ( ; -.    |    _ _\.-~        .-~~~^-.
+  (( / / )) ,-{        _      `-.|.-~-.           .~         `.
+ (( // / ))  '/\      /                 ~-. _ .-~      .-~^-.  \
+ (( /// ))      `.   {            }                   /      \  \
+  (( / ))     .----~-.\        \-'                 .~         \  `. \^-.
+             ///.----..>        \             _ -~             `.  ^-`  ^-_
+               ///-._ _ _ _ _ _ _}^ - - - - ~                     ~-- ,.-~
+                                                                  /.-~
+```
+
+### Prozessverwaltung
+
+Auf einem Linux-System laufen zu jedem Zeitpunkt Hunderte oder sogar Tausende Prozesse gleichzeitig. Ein Prozess
+ist im Prinzip einfach ein Programm, das ausgeführt wird und Ressourcen benutzt.
+
+| Begriff | Bedeutung |
+|---|---|
+| **PID** | Prozess-ID. Eindeutige Nummer eines laufenden Prozesses |
+| **PPID** | PID des **Elternprozesses** (Parent). Jeder Prozess wird von einem anderen gestartet. Die Shell ist z.B. der Elternprozess der Befehle |
+| **Besitzer (User)** | Benutzer, unter dessen Rechten der Prozess läuft (Ein Prozess darf nur, was sein Benutzer darf) |
+| **Vordergrund** | Der Prozess belegt das Terminal. Die Shell wartet, bis er fertig ist |
+| **Hintergrund** | Der Prozess läuft, die Shell gibt sofort den Prompt zurück (`befehl &`) |
+| **Job** | Bezeichnung der Shell für einen von ihr gestarteten Prozess (`[1]`, `[2]`, ...), nur innerhalb dieser Shell gültig |
+| **Daemon / Dienst** | Hintergrundprozess ohne Terminal, z. B. `sshd` |
+
+Der Befehl `ps` zeigt die aktiven Prozesse:
+
+```bash
+ps
+   PID  TTY      TIME     CMD
+   1401 pts/0    00:00:00 bash
+   1575 pts/0    00:00:00 ps
+```
+
+Der Linux-Kernel weist allen Prozessen nacheinander bei ihrer Entstehung eine eindeutige PID zu. Arbeitet man mit Prozessen in Linux, muss man oft deren Prozess-ID angeben, weshalb es wichtiger ist, auf die Prozess-ID als auf den Namen des Prozesses zu achten. Für sich allein liefert der Befehl ps gar nicht so viele Informationen, man sieht gerade mal, dass die Bash geöffnet ist und die PID 1401 hat. Um mehr zu sehen, benötigt man zusätzliche Optionen. 
+
+```bash
+man ps
+ ...
+ Diese Version von ps akzeptiert verschiedene Arten von Optionen:
+       1   UNIX-Optionen, die gruppiert sein können und denen ein Bindestrich vorangestellt werden darf.
+       2   BSD-Optionen, die gruppiert sein können und denen kein Bindestrich vorangestellt werden muss.
+       3   Lange GNU-Optionen, denen zwei Bindestriche vorangestellt werden müssen.
+```
+
+Für die meisten Linux-Admins sind die BSD-Optionen ohne Bindestrich wie `ps aux` der erste Griff, die UNIX-Optionen `ps -ef` mit Bindestrich der zweite. Der zeigt dafür aber die Prozesshierarchien (PPID) an.
+
+Der erste Prozess ist Systemd mit PID 1, der Elternprozess aller anderen:
+
+```bash
+ps -ef | head -n 2
+ UID          PID    PPID  C STIME TTY          TIME CMD
+ root           1       0  0 16:47 ?        00:00:03 /usr/lib/systemd/systemd --switched-root --system --deserialize=56
+```
+
+Einige PIDs weiter folgt der Prozess `sshd` mit der SSH-Verbindung zum Server:
+
+```bash
+ christi+    1400    1278  0 16:47 ?        00:00:01 sshd-session: christian@pts/0
+ christi+    1401    1400  0 16:47 pts/0    00:00:00 -bash
+ christi+    5868    1401  0 17:32 pts/0    00:00:00 sleep 600
+ christi+    5872    1401  0 17:32 pts/0    00:00:00 ps -ef
+```
+
+Darunter weitere Prozesse, wobei die Bash vom SSH-Prozess erbt und Prozesse in der Bash wiederum von der Bash selbst.
+
+Da `ps aux` und `ps -ef` sehr viele Prozesse anzeigen, meistens aber nur ein bestimmter Prozess gesucht wird, kann man die Ausgabe des Befehls nach  `grep` weiterleiten:
+
+```bash
+ps aux | grep sleep
+ christi+    5868  0.0  0.2  17652  8128 pts/0    S    20:19   0:00 sleep 600
+ christi+    8201  0.0  0.0   6716  2696 pts/0    S+   20:28   0:00 grep --color=auto sleep
+```
+
+Dabei taucht `grep` selbst auch in der Suche auf. Eine weitere Möglichkeit, Prozesse zu filtern, ist z.B. nach Prozessen eines bestimmten Benutzers zu suchen:
+
+```bash
+ps -U christian
+    PID TTY          TIME CMD
+   1283 ?        00:00:00 systemd
+   1285 ?        00:00:00 (sd-pam)
+   1400 ?        00:00:08 sshd-session
+   1401 pts/0    00:00:00 bash
+  19629 pts/0    00:00:00 sleep
+  19689 pts/0    00:00:00 ps
+```
+Oder sortiert nach den drei größten Speicherfressern des Benutzers:
+
+```bash
+ps -U christian --format %cpu,%mem,cmd --sort -%mem | head -n 4
+ %CPU %MEM CMD
+  0.0  0.3 /usr/lib/systemd/systemd --user
+  0.0  0.2 sleep 600
+  0.1  0.2 sshd-session: christian@pts/0
+```
+
+###  Mit top die ressourcenhungrigsten Prozesse finden
+
+Eine andere Möglichkeit, Prozess nach ihrem Ressourcen-Verbrauch zu sortieren, bietet `top`. Nach dem Start soortiert `top` vom Prozess mit der höchsten CPU-Last absteigend. Mit der Tastenkombination **Shift+M** wird der Prozess mit dem höchsten Arbeitsspeicherverbrauch angezeigt. Mit **Shift+P** wechselt man wieder zurück zur höchsten Prozessorlast.
+
+Mit `htop` gibt es eine interaktive, moderne Weiterentwicklung von `top`, die wesentlich übersichtlicher ist. Dagegen ist `btop` die nächste Stufe: kein reiner Prozessviewer wie `htop`, sondern ein Ressourcen-Dashboard, das CPU, RAM, Disks, Netzwerk und Prozesse auf einem Bildschirm zeigt. 
+
+###  Prozesse im Hintergrund ausführen
+
+Um Prozesse im Hintergrund auszuführen, hängt man am Ende des Befehls einfach ein `&` an. Das Ausführen eines Prozesses im Hintergrund bedeutet ganz einfach, dass er weiterläuft, aber dafür das Terminal nicht braucht. Das Terminal ist auf diese Weise frei für andere Aufgaben:
+
+```bash
+sleep 600 &
+ [1] 19629
+```
+
+### Prozesse beenden
+
+Problematische Prozesse, die als *Zombie-Prozess* eingefroren sind oder zuviele Ressourcen belegen, können mit `kill` beendet werden, nachdem man sie identifiziert hat. Prozesse werden mit **Signalen** gesteuert, weshalb der Name `kill` eher irreführend ist. Es **sendet ein Signal**, standardmäßig SIGTERM, um den Prozess normal zu beenden. Gebräuchliche Kill-Signale sind:
+
+| Nr. | Name | Beschreibung |
+|---|---|---|
+| 1 | `SIGHUP` | Konfigurationsdateien wird neu geladen oder der Dienste neu gestartet, anstatt einfach zu beenden. ⁠|
+| 2 | `SIGINT` | Ein schwaches Kill-Signal, ohne Garantie. Funktioniert aber in den meisten Fällen. |
+| 15 | `SIGTERM` | Das Standard-Kill-Signal des `kill`-Befehls zum normalen Beenden des Prozesses. |
+| 9 | `SIGKILL` | Das absolute Kill-Signal. Es zwingt den Prozess zu stoppen, und schickt die Ressourcen nach `/dev/null`. |
+
+Erstellen wir einen Prozess und killen ihn anschließend:
+
+```bash
+while true; do logger -t heartbeat "tick $(date +%T)"; sleep 5; done &   
+tail -f /var/log/syslog # Beenden mit Strg+c
+# PID des Hintergrund-Prozesses herausfinden
+jobs -l
+kill <PID>
+```
+
+**Wichtig bei SSH:** Hintergrundjobs gehören zur Shell-Sitzung. Bricht die SSH-Verbindung ab, erhält die Shell **SIGHUP** und beendet ihre Jobs, d.h. intensive Rechenoperationen werden abgebrochen. Abhilfe für lange Läufe:
+
+```bash
+nohup sleep 600 > /dev/null 2>&1 &
+```
+
+Der Befehl `nohup` ("no hangup") macht den Prozess gegenüber **SIGHUP** unempfindlich. Ohne Umleitung schreibt es die Ausgabe in `nohup.out`. Für ernsthaftes Arbeiten werden aber eher Terminal-Multiplexer wie `tmux` verwendet, bei dem die Sitzung nach einem Verbindungsabbruch weiterläuft:
+
+```bash
+tmux new -s heartbeat
+# In tmux dann der Befehl, der länger läuft:
+while true; do echo "tick $(date +%T)"; sleep 5; done
+# Ctrl+B, loslassen, dann die Taste D drücken, um tmux wieder zu verlassen
+exit
+# Wieder mit SSH verbinden
+tmux ls # zeigt bestehende tmux Sessions an
+ heartbeat: 1 windows (created Sun Nov 29 22:21:45 2026)
+# Mit attach die Verbindung wieder aufnehmen, der Prozess lief zwischenzeitlich weiter
+tmux attach -t heartbeat
+```
+
+## Dienste starten und stoppen
+
+Unter Linux ist ein Dienst eine Anwendung, die im Hintergrund läuft und darauf wartet, dass wir sie benutzen.
+
+
+```bash
+sudo timedatectl set-timezone Europe/Berlin
+```
+
+## 4. Einführung in einfache Shell-Skripte zur Automatisierung
+
+```bash
+ _____________________________________
+/ Do one thing and do it well.         \
+\ -- KISS (Keep It Simple and Stupid)  /
+ --------------------------------------
+   \        
+    \        \
+     \       _\^
+      \    _- oo\
+           \---- \______
+                 \       )\
+                ||-----||  \
+                ||     ||
+
+```
