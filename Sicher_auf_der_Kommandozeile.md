@@ -2,26 +2,7 @@
 
 **Dozent:** Christian Imhorst
 
-```bash
- _______________________________________
-/ The Linux philosophy is 'Laugh in     \
-| the face of danger'. Oops. Wrong one. |
-| 'Do it yourself'. Yes, that is it!    |
- \     --Linus Torvalds                 /
- ---------------------------------------
-   \
-    \
-        .--.
-       |o_o |
-       |:_/ |
-      //   \ \
-     (|     | )
-    /'\_   _/`\
-    \___)=(___/
-
-```
-
-## 0. Vorbereitungen
+### Vorbereitungen
 
 Für den Workshop wird Ubuntu 26.04 als Server-Variante, inklusive openSSH-Server, in einer virtuellen Maschine (VM) installiert. Für die VM reichen **4096 MB (4 GB) Arbeitsspeicher (RAM)** mit **2 Prozessor-Kernen** und **25 GB Festplatte**.
 
@@ -92,6 +73,26 @@ Damit ist die Lernumgebung eingerichtet.
  
 
 ## 1. Navigation und Arbeiten im Dateisystem
+
+```bash
+ _______________________________________
+/ The Linux philosophy is 'Laugh in     \
+| the face of danger'. Oops. Wrong one. |
+| 'Do it yourself'. Yes, that is it!    |
+ \     --Linus Torvalds                 /
+ ---------------------------------------
+   \
+    \
+        .--.
+       |o_o |
+       |:_/ |
+      //   \ \
+     (|     | )
+    /'\_   _/`\
+    \___)=(___/
+
+```
+
 Auf einem Linux-Server ohne grafische Benutzeroberfläche (GUI) wird im **Terminal**, in der **Kommandozeile** (Command Line Interface, CLI) mit der **Shell** gearbeitet. In der Regel heißt die Shell **Bash** unter Linux, es gibt aber noch andere Shells, wie Zsh oder Fish und andere. Mit einem **Prompt** wie `christian@ubuntu01:~$` wartet die Kommandozeile auf eine Eingabe, also einen Befehl wie `pwd`, `whoami` oder `hostnamectl`:
 
 ```bash
@@ -113,10 +114,11 @@ Im weiteren Verlauf wird der Prompt nicht mehr gezeigt, sondern nur noch der jew
 
 | Taste | Wirkung |
 |---|---|
-| **Tab** | Befehl/Pfad automatisch vervollständigen (bester Zeitgewinn!) |
-| **↑ / ↓** | Frühere Befehle aus der History. Der Befehl `history` zeigt (fast) alle früheren Befehle an|
+| **Tab** | automatisch vervollständigen |
+| **↑ / ↓** | Frühere Befehle aus `history` |
 | **Strg+C** | Laufenden Befehl abbrechen |
-| **Strg+Shift+C** | Text kopieren und mit ****Strg+Shift+V** wieder einfügen |
+| **Strg+Shift+C** | Text kopieren |
+| **Strg+Shift+V** | wieder einfügen |
 | **Strg+L** (oder `clear`) | Bildschirm leeren |
 | **Strg+U** | Zeile leeren |
 | **Esc+.** | Das letzte Argument wieder einfügen |
@@ -128,28 +130,28 @@ Im Gegensatz zu Windows besitzt Linux kein physisches Laufwerk wie `C:` als Basi
 ```bash
 tree / -L1
 /
-├── bin -> usr/bin             # bei Ubuntu Verweise nach /usr/bin usw. (Symlinks)
-├── boot                       # Bootdateien und Kernel-Images
-├── cdrom                      # Möglicher Einhängepunkt für CD/DVD-Medien, meist eher unter /media
-├── dev                        # Gerätedateien (auch /dev/null oder die Festplatte(n))
-├── etc                        # Konfigurationsdateien des Systems
-├── home                       # Benutzerverzeichnisse z.B. /home/christian
-├── lib -> usr/lib             # Bibliotheken (Symlinks)
-├── lib64 -> usr/lib64         # Bibliotheken (Symlinks)
-├── lost+found                 # Dateisystem-Verzeichnis
-├── media                      # Wechselmedien, die automatisch eingehängt werden. USB-Sticks oder externe Laufwerke
-├── mnt                        # Eingängepunkt für Dateisysteme, die jemand vorübergehend manuell einbindet
-├── opt                        # Für optionale Programme, die nicht über die Paketverwaltung installiert werden
-├── proc                       # virtuelle Dateisysteme (Prozess-/Kernelinfos)
-├── root                       # Home-Verzeichnis des Administrators root
-├── run                        # enthält flüchtige Laufzeitdaten
-├── sbin -> usr/sbin           # bei Ubuntu Verweise nach /usr/bin usw. (Symlinks)
-├── snap                       # Ubuntu-spezifisch für installierte Snap-Anwendungen 
-├── srv                        # Für Daten gedacht, die ein Dienst des Systems bereitstellt, z.B. Website-Dateien
-├── sys                        # virtuelle Dateisysteme (Prozess-/Kernelinfos)
-├── tmp                        # temporäre Dateien (jeder darf schreiben, wird bei einem Neustart geleert)
-├── usr                        # installierte Programme und Bibliotheken
-└── var                        # veränderliche Daten, wie Logdateien in /var/log
+├── bin -> usr/bin      # bei Ubuntu Verweise nach /usr/bin (Symlink)
+├── boot                # Bootdateien und Kernel-Images
+├── cdrom               # Möglicher Einhängepunkt für CD/DVD-Medien
+├── dev                 # Gerätedateien
+├── etc                 # Konfigurationsdateien des Systems
+├── home                # Benutzerverzeichnisse 
+├── lib -> usr/lib      # Bibliotheken (Symlink)
+├── lib64 -> usr/lib64  # Bibliotheken (Symlink)
+├── lost+found          # Dateisystem-Verzeichnis
+├── media               # Wechselmedien wie USB-Sticks
+├── mnt                 # manueller Eingängepunkt
+├── opt                 # optionale Programme
+├── proc                # virtuelle Dateisysteme (Prozess-/Kernelinfos)
+├── root                # Home-Verzeichnis des Administrators root
+├── run                 # enthält flüchtige Laufzeitdaten
+├── sbin -> usr/sbin    # Verweis nach /usr/sbin usw. (Symlink)
+├── snap                # Ubuntu-spezifisch für Snap-Anwendungen 
+├── srv                 # Daten von Systemdiensten
+├── sys                 # virtuelle Dateisysteme (Prozess-/Kernelinfos)
+├── tmp                 # temporäre Dateien
+├── usr                 # installierte Programme und Bibliotheken
+└── var                 # veränderliche Daten, z.B. Logdateien
 ```
 
 Um von der Kommandozeile aus durch das Dateissystem navigieren zu können, ist es wichtig, diese Verzeichnisse zu verstehen.
@@ -172,10 +174,10 @@ Um von der Kommandozeile aus durch das Dateissystem navigieren zu können, ist e
 ### Anatomie eines Befehls
 
 ```text
-ls   -l   -a   /etc
-│    │    │    └── Argument (worauf?)
-│    └────┴─────── Optionen (wie?)   → kurz: -l, lang: --all
-└─────────────────── Befehl (was?)
+ls  -l   -a   /etc
+│    │    │     └─ Argument (worauf?)
+│    └────┴─────── Optionen (wie?) → kurz: -l, lang: --all
+└───────────────── Befehl (was?)
 ```
 
 Kurze Optionen lassen sich kombinieren: `ls -l -a` = `ls -la`. Lange Optionen beginnen mit zwei Strichen (`--all`).
@@ -321,28 +323,22 @@ christian ALL=(root) NOPASSWD: /usr/bin/apt update, /usr/bin/apt upgrade
 
 Jeder Datei muss eine bestimmte Berechtigungsstufe zugewiesen werden. Die drei Berechtigungsstufen sind:
 
-| Recht | Symbol | Wert | Bei **Dateien** | Bei **Verzeichnissen** |
-|---|---|---|---|---|
-| Lesen | `r` | 4 | Inhalt lesen (`cat`, `less`) | **Namen** der Einträge auflisten (`ls`) |
-| Schreiben | `w` | 2 | Inhalt ändern | Einträge **anlegen, umbenennen, löschen** (zusammen mit `x`) |
-| Ausführen | `x` | 1 | Als Programm/Skript ausführen | **Betreten** (`cd`) und auf enthaltene Dateien **zugreifen** (Zugriffsweg) |
+| Symbol | Wert | Bei **Dateien** | Bei **Verzeichnissen** |
+|---|---|---|---|
+| `r` | 4 | Lesen | Inhalte auflisten |
+| `w` | 2 | Schreiben | Anlegen, Umbenennen, Löschen (mit `x`) |
+| `x` | 1 | Ausführen | Betreten und Zugreifen |
 
 Berechtigt werden Benutzer und Gruppen auf Dateien und Verzeichnisse. Schauen wir uns das mit `ls` einmal näher an:
 
 ```bash
 ls -ld ~
-drwxr-x--- 6 christian christian 4096 Nov 28 22:00 /home/christian
-| |  |  |  |    |           |      |       |           |
-| |  |  |  |    |           |      |       |           └── Das Vereichnis
-| |  |  |  |    |           |      |       └────────────── Datum der letzten Änderungen
-| |  |  |  |    |           |      └────────────────────── Verzeichnigröße (nicht des Inhalt)
-| |  |  |  |    |           └───────────────────────────── Gruppe, die dem Verzeichnis zugeordnet ist
-| |  |  |  |    └───────────────────────────────────────── Benutzer, dem das Verzeichnis gehört
-| |  |  |  └────────────────────────────────────────────── Anzahl der Hardlinks (= Anzahl der Unterordner + 2)
-│ │  │  └───────────────────────────────────────────────── Andere (others, "o"): alle übrigen Benutzer
-│ │  └──────────────────────────────────────────────────── Gruppe (group,  "g")
-│ └─────────────────────────────────────────────────────── Besitzer (user, "u")
-└───────────────────────────────────────────────────────── Typ: - Datei, d Verzeichnis, l Link
+drwxr-x--- 6 christian christian 4096 Nov 28 22:00 /home/christian 
+| |  |  |  
+│ │  │  └─────── Andere   (others, "o"): alle übrigen Benutzer
+│ │  └────────── Gruppe   (group,  "g")
+│ └───────────── Besitzer (user, "u")
+└─────────────── Typ: - Datei, d Verzeichnis, l Link
 ```
 
 1. **Löschen einer Datei hängt am Verzeichnis, nicht an der Datei.** Wer in einem Verzeichnis schreiben darf (`w` + `x`), kann dort Dateien löschen, auch fremde.
@@ -372,7 +368,7 @@ Linux selbst weist Dateien (666) und Verzeichnissen (777) automatisch Basisberec
 | Neue Dateien | Neue Verzeichnisse | Berechtigungen |
 |---|---|---|
 | `666` | `777` | Linux Basisberechtigungen |
-| `-022` | `-022` | `umask` |
+| <span style="margin-left:-0.6em">`-022`</span> | <span style="margin-left:-0.6em">`-022`</span>  | `umask` |
 | `644` | `755` | Aktuelle Berechtigung |
 
 Der `umask`-Wert ist nicht universell für alle Benutzer auf einem System und kann in der Datei  `.profile` für die eigenen
@@ -405,9 +401,11 @@ Beide Vorgehensweisen funktionieren gleichermaßen gut. Wobei die symbolische et
 
 Die UGO-Syntax ist ziemlich einfach. Nach `chmod` folgt ein `u` für den Eigentümer, `g` für die Gruppe, `o` für die anderen Benutzer oder `a` für alles, je nachdem, wen man wie berechtigen will, gefolgt von einem der drei Operatoren:
 
-* - Entfernt eine Berechtigung
-* + Fügt eine Berechtigung hinzu
-* = Setzt eine Berechtigung
+| Symbol | Bedeutung |
+|--------|-----------|
+| - | Entfernt eine Berechtigung |
+| + | Fügt eine Berechtigung hinzu |
+| = | Setzt eine Berechtigung |
 
 Nach dem Operator folgt die Berechtigung (rwx) und schließlich der Name der Datei oder des Verzeichnisses:
 
@@ -466,22 +464,13 @@ Wegen `rwxrwxrwx` darf jeder Benutzer Dateien anlegen, aber wegen des Sticky Bit
 | throw out a window.                |
 \     -- Steve Wozniak               /
  -----------------------------------
-      \                    / \  //\
-       \    |\___/|      /   \//  \\
-            /0  0  \__  /    //  | \ \    
-           /     /  \/_/    //   |  \  \  
-           @_^_@'/   \/_   //    |   \   \ 
-           //_^_/     \/_ //     |    \    \
-        ( //) |        \///      |     \     \
-      ( / /) _|_ /   )  //       |      \     _\
-    ( // /) '/,_ _ _/  ( ; -.    |    _ _\.-~        .-~~~^-.
-  (( / / )) ,-{        _      `-.|.-~-.           .~         `.
- (( // / ))  '/\      /                 ~-. _ .-~      .-~^-.  \
- (( /// ))      `.   {            }                   /      \  \
-  (( / ))     .----~-.\        \-'                 .~         \  `. \^-.
-             ///.----..>        \             _ -~             `.  ^-`  ^-_
-               ///-._ _ _ _ _ _ _}^ - - - - ~                     ~-- ,.-~
-                                                                  /.-~
+   \
+    \        .
+     .---.  //
+    Y|o o|Y// 
+   /_(i=i)K/ 
+   ~()~*~()~  
+    (_)-(_)  
 ```
 
 ### Prozessverwaltung
@@ -591,10 +580,10 @@ Problematische Prozesse, die als *Zombie-Prozess* eingefroren sind oder zuviele 
 
 | Nr. | Name | Beschreibung |
 |---|---|---|
-| 1 | `SIGHUP` | Konfigurationsdateien wird neu geladen oder der Dienste neu gestartet, anstatt einfach zu beenden. ⁠|
-| 2 | `SIGINT` | Ein schwaches Kill-Signal, ohne Garantie. Funktioniert aber in den meisten Fällen. |
-| 15 | `SIGTERM` | Das Standard-Kill-Signal des `kill`-Befehls zum normalen Beenden des Prozesses. |
-| 9 | `SIGKILL` | Das absolute Kill-Signal. Es zwingt den Prozess zu stoppen, und schickt die Ressourcen nach `/dev/null`. |
+| 1 | `SIGHUP` | Konfiguration neu laden, Dienste neu starten ⁠|
+| 2 | `SIGINT` | Schwaches Kill-Signal, ohne Garantie |
+| 15 | `SIGTERM` | Standard Kill-Signal, Prozess normal beenden |
+| 9 | `SIGKILL` | Absolutes Kill-Signal. Zwingt den Prozess zu stoppen |
 
 Erstellen wir einen Prozess und killen ihn anschließend:
 
@@ -721,26 +710,26 @@ Service-Units wie unsere sind wie folgt aufgebaut:
 | `[Service]` | Wie der Prozess gestartet und überwacht wird |
 | `[Install]` | Wnn soll der Dienst beim Boot starten (`enable`) |
 
-Die Optionen in `[Unit]` sind:
+<br><br>
 
-| Option | Bedeutung |
+| Optionen in `[Unit]` | Bedeutung |
 |---|---|
 | `Description=` | Text für `status` und Listen |
 | `After=` / `Before=` | **Reihenfolge** (erst nach XYZ starten). Erzwingt **nicht**, dass XYZ läuft |
 | `Wants=` / `Requires=` | **Abhängigkeit** (`Wants`: weich, `Requires`: hart). Meist zusammen mit `After=` |
 | `OnFailure=` | Unit, die bei Fehlschlag gestartet wird (z. B. Benachrichtigung) |
 
-Die Optionen in `[Service]` sind:
+<br><br>
 
-| Option | Bedeutung |
+| Optionen in `[Service]` | Bedeutung |
 |---|---|
-| `Type=` | `simple`, der gestartete Prozess *ist* der Dienst oder `oneshot`, das Programm läuft einmal und endet |
-| `ExecStart=` | Befehl, der den Dienst startet mit absolutem Pfad zum Programm  |
+| `Type=` | `simple`, gestartete Prozess *ist* der Dienst oder `oneshot` |
+| `ExecStart=` | Befehl, den der Dienst startet |
 | `Restart=` | `no` (Standard), `on-failure`, `always`  |
 
-Die Option in `[Install]`:
+<br><br>
 
-| Option | Bedeutung |
+| Option in `[Install]` | Bedeutung |
 |---|---|
 | `WantedBy=` | `multi-user.target`, normaler Boot ohne GUI auf dem Server. Für Desktop wäre es `graphical.target` |
 
@@ -774,10 +763,6 @@ Diesen Dienst können wir jetzt mit `restart` neu starte, oder stoppen mit `stop
 | Eigene Benutzer-Dienste | `journalctl --user -u NAME` |
 
 Das Journal darf man als normaler Benutzer nur lesen, wenn man in der Gruppe `adm` oder `systemd-journal` ist (sonst fehlen Einträge, mit Hinweis) oder `sudo` verwendet.
-
-```bash
-journalctl -u heartbeat -f
-```
 
 ### User-Dienste (ohne root)
 
@@ -902,3 +887,9 @@ Für eigene Timer muss man kein root sein. Wie bei den Service-Units kann man au
                 ||     ||
 
 ```
+
+Als Linux-Admin muss man häufig Aufgaben automatisieren, manchmal sogar mit mehreren Tools. Das lässt sich am effizientesten mit kurze Programme erledigen, die man selbst schreibt. Für den Einstieg in das Skripting schreiben wir ein einfaches bash-
+Shell-Skript, das wir nach und nach erweitern werden.
+
+Die Shell ist eine Schnittstelle zwischen Benutzer und Betriebssystem, die es erlaubt, Dateien zu bearbeiten, Befehle, Dienst- und andere Programme auszuführen und vieles mehr. Der Vorteil der Shell: Aufgaben können unmittelbar erledigt werden und nicht über eine Abstraktionsschicht wie der grafische Bentzeroberfläche (GUI). 
+
