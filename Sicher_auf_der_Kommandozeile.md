@@ -592,6 +592,7 @@ while true; do logger -t heartbeat "tick $(date +%T)"; sleep 5; done &
 tail -f /var/log/syslog # Beenden mit Strg+c
 # PID des Hintergrund-Prozesses herausfinden
 jobs -l
+fg %1 # Holt den 1. Job in den Fordergrund, bg zum Hintergrund
 kill <PID>
 ```
 
@@ -891,5 +892,99 @@ Für eigene Timer muss man kein root sein. Wie bei den Service-Units kann man au
 Als Linux-Admin muss man häufig Aufgaben automatisieren, manchmal sogar mit mehreren Tools. Das lässt sich am effizientesten mit kurze Programme erledigen, die man selbst schreibt. Für den Einstieg in das Skripting schreiben wir ein einfaches bash-
 Shell-Skript, das wir nach und nach erweitern werden.
 
-Die Shell ist eine Schnittstelle zwischen Benutzer und Betriebssystem, die es erlaubt, Dateien zu bearbeiten, Befehle, Dienst- und andere Programme auszuführen und vieles mehr. Der Vorteil der Shell: Aufgaben können unmittelbar erledigt werden und nicht über eine Abstraktionsschicht wie der grafische Bentzeroberfläche (GUI). 
+Die Shell ist eine Schnittstelle zwischen Benutzer und Betriebssystem, die es erlaubt, Dateien zu bearbeiten, Befehle, Dienst- und andere Programme auszuführen und vieles mehr. Der Vorteil der Shell: Aufgaben können unmittelbar erledigt werden und nicht über eine Abstraktionsschicht wie der grafische Bentzeroberfläche (GUI).
+
+### Das Werkzeug
+
+Um ein Skript zu schreiben, benötigt man einen Editor. Eine Linux-Distribution bringt schon unzählige Editoren für die Kommandozeile mit, bzw. lassen sie sich einfach nachinstallieren, wie `nano`, `emacs` oder `vim`.
+
+Viele schätzen mittlerweile den *VSCode* als Editor inlusive Entwicklungsumgebung (IDE) mit intergriertem Terminal, indem sich Skripte gleich testen lassen. Mit der praktische Erweiterung *Remote SSH* von Microsoft selbst kann man Dateien auf dem entfernten Server auflisten, bearbeiten, verändern und speichern, ganz so, als würde man lokal arbeiten. Die Nachteile sind Sicherheitsbedenken: Wer weiß schon, ob nicht irgendeine der häufig installierten VS Code-Extensions bösartigen Code enthält. Der *VSCode*-Server installiert sich in `~/.vscode-server/` und kann dort mehrere GB belegen (Überprüfen mit `du -sh ~/.vscode-server`). Sollte die Festplatte zu voll werden, kann man das Verzeichnis `~/.vscode-server/` einfach löschen. Der VS Code-Server installiert sich dann einfach wieder neu.
+
+> **Telemetry ausschalten!**
+>
+> In den Einstellungen (Ctrl+,) nach "telemetry" suchen und "Telemetry: Telemetry Level" auf "off" setzen, bzw. Häkchen entfernen. ⁠
+> Oder direkt in der `settings.json`: Mit **STRG+Shift+P** nach "Preferences: Open User Settings (JSON)" suchen und `"telemetry.telemetryLevel": "off"` eintragen. 
+>
+> Alternativ kann man auch VSCodium ganz ohne Telemetry mit *Open Remote-SSH* als Open Source-Alternative nutzen.
+
+Nach der Installation der *Remote SSH*-Erweiterung öffnet man mit der Tastenkombination **STRG+Shift+P** eine Suche und fügt mit "Remote-SSH: Add New SSH Host" einen neuen Eintrag in der `config`-Datei im `.ssh`-Verzeichnis ein, bzw. öffnet sie mit "Remote-SSH: Open SSH Configuration File", um sie zu bearbeiten:
+
+```text
+Host ubuntu_host
+  HostName localhost
+  Port 2222
+  User christian
+  IdentityFile ~/.ssh/id_ubuntu01
+```
+
+Der **Port** kann normalerweise weggelassen werden, das der SSH-Port standardmäßig 22 ist. Wichtig ist **IdentityFile** für den privaten Schlüssel. Bei **HostName** steht normalerweise der Hostname des Servers anstelle von localhost. Wenn der Eintrag vollständig und die Config-Datei gespeichert wurde, drückt man wieder **STRG+Shift+P** und wählt "Remote-SSH: Connect to Host...", um sich mit dem Server via SSH zu verbinden.
+
+
+### Das erste Skript
+
+Um persönliche Skripte an einem Ort zu haben, ist es gute Praxis ein eigenes `bin`-Verzeichnis anzulegen und die Skripte dort abzuspeichern;
+
+```bash
+mkdir ~/bin
+cd bin
+code hallo.sh
+```
+In der Regel wird in der ersten Zeile dem Betriebssystem mitgeteilt, welchen Interpreter das Skript benutzen soll. Dazu schreibt man ein *She*- oder *Hashbang*-Zeile, eine Kombination aus einem Hash- und einem Ausrufezeichen mit der Shell, die ausgeführt werden soll. Danach folgen die Befehle:
+
+```bash
+#! /bin/bash
+echo "Hallo Welt!"
+exit $?
+```
+
+Mit `exit $?` teilt das Skript der Shell mit, ob es ohne Fehler und erfolgreich beendet wurde (0), oder ob es einen Fehler gab (alles andere).
+
+Aber noch können wir das SKript nicht ausführen, weil es standardmäßig keine Berechtigungen dafür hat:
+
+
+```bash
+ls -lh hallo.sh | awk '{print $1, $9}'
+ -rw-rw-r-- hallo.sh
+chmod -v u+x hallo.sh
+ mode of 'hallo.sh' changed from 0664 (rw-rw-r--) to 0764 (rwxrw-r--)
+```
+
+Mit dem `u+x` in den Berechtigungen wird die Datei für ihren Besitzer ausführbar:
+
+```bash
+./hallo.sh 
+ Hallo Welt! 
+```
+
+Die Zeichenkombination `./` vor dem Dateinamen teilt dem System mit, dass das Skript in der Datei `hallo.sh` aus dem aktuellen Verzeichnis ausgeführt werden soll. Ansonsten würde es in den Verzeichnissen in der PATH-Variable nachschauen, ob sich `hallo.sh` dort irgendwo versteckt. In diesem Fall würde es sogar klappen, weil `/home/christian/bin` tatsächlich in `$PATH` steht:
+
+```bash
+echo $PATH
+ .../home/christian/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin... 
+```
+
+Ohne Hashbang-Zeile oder der Berechtigung zum Ausführen kann man Skripte auch direkt vom Interpreter mit `bash hallo.sh` ausführen lassen.
+
+### Mehr Funktionen mit Variablen und Benutzereingaben
+
+Für etwas mehr Interaktion müssen wir dem Skript Variablen hinzufügen. In Variablen können Buchstaben, Wörter (Strings) oder auch Zahlen gespeichert werden. Lassen wir das Skript nach unserem Namen fragen:
+
+```bash
+#! /bin/bash
+echo "Wie ist dein Name?"
+read name
+echo "Hallo ${name}!"
+exit $?
+```
+
+Zuerst ein Skript aufzurufen, um dann erst die Daten einzugeben, kann bei Automatisierung störend bis hinderlich sein. Am besten übergibt man dem Skript die Daten gleich als Parameter:
+
+```bash
+#! /bin/bash
+echo "Hallo ${1}!"
+exit $?
+```
+
+Wenn ich keinen Parameter übergebe, ist die Variable leer. Das kann ich mit einem Vorgabewert wie `${1:-Welt}` abfangen, oder mit einem Fehlertext und Abbruch: `${1:?Fehlertext}`
+
 
