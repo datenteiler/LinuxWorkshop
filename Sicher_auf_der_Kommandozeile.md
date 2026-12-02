@@ -116,13 +116,20 @@ Im weiteren Verlauf wird der Prompt nicht mehr gezeigt, sondern nur noch der jew
 |---|---|
 | **Tab** | automatisch vervollständigen |
 | **↑ / ↓** | Frühere Befehle aus `history` |
-| **Strg+C** | Laufenden Befehl abbrechen |
+| **Strg+A / Strg+E** | Cursor an Zeilenanfang / Zeilenende |
+| **Strg+C** | Laufenden Befehl/Eingabe abbrechen |
+| **Strg+D** | Löscht das Zeichen am Cursor |
+| **Strg+K** | Löscht alles bis Zeilenende |
+| **Strg+L** (oder `clear`) | Bildschirm leeren |
+| **Strg+R apropos** | Sucht nach früherem Kommando |
+| **Strg+U** | Zeile leeren |
+| **Strg+Y** | fügt zuletzt gelöschten Text wieder ein |
 | **Strg+Shift+C** | Text kopieren |
 | **Strg+Shift+V** | wieder einfügen |
-| **Strg+L** (oder `clear`) | Bildschirm leeren |
-| **Strg+U** | Zeile leeren |
+| **Alt+Backspace** | löscht ein Wort rückwärts |
 | **Esc+.** | Das letzte Argument wieder einfügen |
-| **Strg+A / Strg+E** | Cursor an Zeilenanfang / Zeilenende |
+
+Besonders praktisch ist **Tab**, weil es einem viel Tipparbeit erspart. Drückt man **Tab** zweimal, wird eine Liste mit allen möglichen Vervollständigungen angezeigt.
 
 ### Eine Tour durch Linux - Die Dateisystemstruktur
 Im Gegensatz zu Windows besitzt Linux kein physisches Laufwerk wie `C:` als Basis für das Dateisystem. Stattdessen verwendet es ein logisches Dateisystem. An der Spitze der Dateisystemstruktur befindet sich `/`, das oft als **root** oder Wurzel bezeichnet wird. Wie bei einem Baum verzweigen sich die anderen Verzeichnisse von dieser Wurzel. Der Befehl, um diese Baumstruktur anzuzeigen heißt `tree`:
@@ -130,9 +137,9 @@ Im Gegensatz zu Windows besitzt Linux kein physisches Laufwerk wie `C:` als Basi
 ```bash
 tree / -L1
 /
-├── bin -> usr/bin      # bei Ubuntu Verweise nach /usr/bin (Symlink)
+├── bin -> usr/bin      # Verweis nach /usr/bin (Symlink)
 ├── boot                # Bootdateien und Kernel-Images
-├── cdrom               # Möglicher Einhängepunkt für CD/DVD-Medien
+├── cdrom               # Möglicher Einhängepunkt für CD/DVD
 ├── dev                 # Gerätedateien
 ├── etc                 # Konfigurationsdateien des Systems
 ├── home                # Benutzerverzeichnisse 
@@ -142,19 +149,30 @@ tree / -L1
 ├── media               # Wechselmedien wie USB-Sticks
 ├── mnt                 # manueller Eingängepunkt
 ├── opt                 # optionale Programme
-├── proc                # virtuelle Dateisysteme (Prozess-/Kernelinfos)
-├── root                # Home-Verzeichnis des Administrators root
+├── proc                # Pseudo-Dateisystem Prozess-/Kernelinfos
+├── root                # Home-Verzeichnis von root
 ├── run                 # enthält flüchtige Laufzeitdaten
 ├── sbin -> usr/sbin    # Verweis nach /usr/sbin usw. (Symlink)
 ├── snap                # Ubuntu-spezifisch für Snap-Anwendungen 
 ├── srv                 # Daten von Systemdiensten
-├── sys                 # virtuelle Dateisysteme (Prozess-/Kernelinfos)
+├── sys                 # Pseudo-Dateisystem Prozess-/Kernelinfos
 ├── tmp                 # temporäre Dateien
 ├── usr                 # installierte Programme und Bibliotheken
 └── var                 # veränderliche Daten, z.B. Logdateien
 ```
 
 Um von der Kommandozeile aus durch das Dateissystem navigieren zu können, ist es wichtig, diese Verzeichnisse zu verstehen.
+
+### Anatomie eines Befehls
+
+```text
+ls  -l   -a   /etc
+│    │    │     └─ Argument (worauf?)
+│    └────┴─────── Optionen (wie?) → kurz: -l, lang: --all
+└───────────────── Befehl (was?)
+```
+
+Kurze Optionen lassen sich kombinieren: `ls -l -a` = `ls -la`. Lange Optionen beginnen mit zwei Strichen (`--all`).
 
 ### Basisbefehle
 
@@ -171,16 +189,6 @@ Um von der Kommandozeile aus durch das Dateissystem navigieren zu können, ist e
 | `whereis` | Sucht nach Binärdateien | `whereis tar` |
 | `which` | Liefert nur Binärdateien, die in der `PATH`-Variablen stehen | `which tar` |
 
-### Anatomie eines Befehls
-
-```text
-ls  -l   -a   /etc
-│    │    │     └─ Argument (worauf?)
-│    └────┴─────── Optionen (wie?) → kurz: -l, lang: --all
-└───────────────── Befehl (was?)
-```
-
-Kurze Optionen lassen sich kombinieren: `ls -l -a` = `ls -la`. Lange Optionen beginnen mit zwei Strichen (`--all`).
 
 ### Verzeichnisse und Dateien anlegen und wieder löschen
 
@@ -889,8 +897,7 @@ Für eigene Timer muss man kein root sein. Wie bei den Service-Units kann man au
 
 ```
 
-Als Linux-Admin muss man häufig Aufgaben automatisieren, manchmal sogar mit mehreren Tools. Das lässt sich am effizientesten mit kurze Programme erledigen, die man selbst schreibt. Für den Einstieg in das Skripting schreiben wir ein einfaches bash-
-Shell-Skript, das wir nach und nach erweitern werden.
+Als Linux-Admin muss man häufig Aufgaben automatisieren, manchmal sogar mit mehreren Tools. Das lässt sich am effizientesten mit kurze Programme erledigen, die man selbst schreibt. Für den Einstieg in das Skripting schreiben wir ein einfaches bash-Shell-Skript, das wir nach und nach erweitern werden.
 
 Die Shell ist eine Schnittstelle zwischen Benutzer und Betriebssystem, die es erlaubt, Dateien zu bearbeiten, Befehle, Dienst- und andere Programme auszuführen und vieles mehr. Der Vorteil der Shell: Aufgaben können unmittelbar erledigt werden und nicht über eine Abstraktionsschicht wie der grafische Bentzeroberfläche (GUI).
 
@@ -905,7 +912,7 @@ Viele schätzen mittlerweile den *VSCode* als Editor inlusive Entwicklungsumgebu
 > In den Einstellungen (Ctrl+,) nach "telemetry" suchen und "Telemetry: Telemetry Level" auf "off" setzen, bzw. Häkchen entfernen. ⁠
 > Oder direkt in der `settings.json`: Mit **STRG+Shift+P** nach "Preferences: Open User Settings (JSON)" suchen und `"telemetry.telemetryLevel": "off"` eintragen. 
 >
-> Alternativ kann man auch VSCodium ganz ohne Telemetry mit *Open Remote-SSH* als Open Source-Alternative nutzen.
+> Alternativ kann man auch VSCodium ganz ohne Telemetry mit *Open Remote-SSH* als Open Source Software nutzen.
 
 Nach der Installation der *Remote SSH*-Erweiterung öffnet man mit der Tastenkombination **STRG+Shift+P** eine Suche und fügt mit "Remote-SSH: Add New SSH Host" einen neuen Eintrag in der `config`-Datei im `.ssh`-Verzeichnis ein, bzw. öffnet sie mit "Remote-SSH: Open SSH Configuration File", um sie zu bearbeiten:
 
@@ -926,20 +933,20 @@ Um persönliche Skripte an einem Ort zu haben, ist es gute Praxis ein eigenes `b
 
 ```bash
 mkdir ~/bin
-cd bin
+cd ~/bin
 code hallo.sh
 ```
-In der Regel wird in der ersten Zeile dem Betriebssystem mitgeteilt, welchen Interpreter das Skript benutzen soll. Dazu schreibt man ein *She*- oder *Hashbang*-Zeile, eine Kombination aus einem Hash- und einem Ausrufezeichen mit der Shell, die ausgeführt werden soll. Danach folgen die Befehle:
+Die Endung `.sh` ist zwar üblich, aber nicht notwendig. In der ersten Zeile des Skripts wird dem Betriebssystem mitgeteilt, welchen Interpreter das Skript benutzen soll. Dazu schreibt man ein *She*- oder *Hash-Bang*-Zeile, eine Kombination aus einem Hash- und einem Ausrufezeichen mit der Shell, die ausgeführt werden soll. Danach folgen die Befehle:
 
 ```bash
-#! /bin/bash
+#!/bin/bash
 echo "Hallo Welt!"
 exit $?
 ```
 
-Mit `exit $?` teilt das Skript der Shell mit, ob es ohne Fehler und erfolgreich beendet wurde (0), oder ob es einen Fehler gab (alles andere).
+Unter Linux ist das Programm `bash` meist unter `/bin` installiert Damit das Skript den Interpreter unabhängig vom Installationsort findet, kann man auch `/usr/bin/env bash` benutzen. Dabei durchsucht `env` alle PATH-Verzeichnisse nach der `bash` und führt es dann aus. Mit `exit $?` teilt das Skript am Ende der Shell mit, ob es ohne Fehler und erfolgreich beendet wurde (0), oder ob es einen Fehler gab (alles andere).
 
-Aber noch können wir das SKript nicht ausführen, weil es standardmäßig keine Berechtigungen dafür hat:
+Aber noch können wir das SKript nicht ausführen, weil es standardmäßig kein Execute-Bit (`x`) hat. Damit das Skript ausführbar wird, setzen wir es einmalig im Terminal:
 
 
 ```bash
@@ -970,7 +977,7 @@ Ohne Hashbang-Zeile oder der Berechtigung zum Ausführen kann man Skripte auch d
 Für etwas mehr Interaktion müssen wir dem Skript Variablen hinzufügen. In Variablen können Buchstaben, Wörter (Strings) oder auch Zahlen gespeichert werden. Lassen wir das Skript nach unserem Namen fragen:
 
 ```bash
-#! /bin/bash
+#!/bin/bash
 echo "Wie ist dein Name?"
 read name
 echo "Hallo ${name}!"
@@ -980,11 +987,123 @@ exit $?
 Zuerst ein Skript aufzurufen, um dann erst die Daten einzugeben, kann bei Automatisierung störend bis hinderlich sein. Am besten übergibt man dem Skript die Daten gleich als Parameter:
 
 ```bash
-#! /bin/bash
+#!/bin/bash
 echo "Hallo ${1}!"
 exit $?
 ```
 
 Wenn ich keinen Parameter übergebe, ist die Variable leer. Das kann ich mit einem Vorgabewert wie `${1:-Welt}` abfangen, oder mit einem Fehlertext und Abbruch: `${1:?Fehlertext}`
 
+### Entscheidungen treffen
+
+Automatisierung braucht Prüfungen: Existiert das Zielverzeichnis? Ist die Datei leer?
+
+```bash
+#!/bin/bash
+
+ziel="${1:-./backup}"
+
+if [ ! -d "$ziel" ]; then
+  echo "Lege Verzeichnis $ziel an..."
+  mkdir -p "$ziel"
+fi
+
+echo "Zielverzeichnis bereit: $ziel"
+```
+
+| Test | Prüft auf | Typisches Beispiel |
+| :--- | :--- | :--- |
+| `-e` | Pfad existiert (Datei, Ordner, Link etc.) | `[ -e "$pfad" ]` |
+| `-f` | Existiert und ist eine reguläre Datei | `[ -f "$datei" ]` |
+| `-d` | Existiert und ist ein Verzeichnis | `[ -d "$ordner" ]` |
+| `-z` | String ist leer (Länge 0) | `[ -z "$name" ]` |
+
+Erstellen wir ein Skript, das Log-Dateien sichert. Zum Testen legen wir Log-Datein zum Testen an:
+
+```bash
+mkdir ~/logs
+touch ~/logs/{server.log,user.log,network.log}
+```
+
+Das folgende Skript `savelogs.sh` sucht dann in einem Verzeichnis nach allen Log-Dateien (`*.log`) und erstellt ein Backup: 
+
+```bash
+#!/bin/bash
+
+if [ -z "${1:-}" ]; then
+  echo "Usage: $(basename "$0") <verzeichnis>" >&2
+  exit 1
+fi
+
+for datei in "$1"/*.txt; do
+  [ -f "$datei" ] || continue
+  echo "Gefunden: $datei"
+done
+```
+
+Die Bedingung `[ -z "${1:-}" ]` prüft sicher, ob der erste Parameter fehlt oder leer ist. Die Variable `$(basename "$0")` gibt den Namen des aufgerufenen Skripts aus, und `>&2` mit anschließemdem `exit 1` schickt den Usage-Hinweis nach `stderr` und beendet das Skript mit einem Fehlercode.
+
+### Fehler nicht ignorieren
+
+Tippt man Befehle interaktiv ein, fällt ein Fehler sofort auf und der nächste Befehl startet gar nicht erst. In einem automatisierten Skript sieht das anders aus: Ohne Schutzmaßnahmen meldet ein Befehl vielleicht einen Fehler, und das Skript arbeitet munter mit falschen oder leeren Werten weiter. Das kann im harmlosen Fall zu komischen Ausgaben führen, im ungünstigen Fall zu falschen Backups oder gelöschten Dateien.
+
+Mit `set` lässt sich das Verhalten der Shell steuern. 
+
+| Befehl | Bedeutung |
+|---|---|
+| `set -e` (errexit) | Beendet das Skript sofort, sobald ein Kommando mit einem Fehler (Exit-Code ungleich 0) scheitert. |
+| `set -u` (nounset) | Meldet einen Fehler und bricht ab, wenn auf eine nicht gesetzte Variable zugegriffen wird. |
+| `set -o pipefail`  | Verhindert, dass bei einer Pipe (`befehl1 | befehl2`) nur der Exit-Code des letzten Befehls zählt. |
+
+Zusammen schreibt man das oft als erste Arbeitszeile nach der Shebang:
+
+```bash
+#!/bin/bash
+set -euo pipefail
+```
+
+### Die `.bashrc`: Eigene Einstellungen und Aliase dauerhaft speichern
+
+Jedes Mal, wenn eine neue interaktive Bash-Shell geöffnet wird (z. B. ein neues Terminalfenster), liest Bash automatisch die versteckte Konfigurationsdatei `~/.bashrc` im Home-Verzeichnis ein. Alles, was dort steht, wird beim Start einmal ausgeführt.
+
+Dort kann man eigene Aliase definieren und häufig genutzte Befehle oder Skriptaufrufe abkürzen, z. B. `alias ll='ls -lah'` oder `alias backup='~/bin/backup.sh'`. Außerdem Umgebungsvariablen anlegen mit `export BACKUP_DIR="$HOME/backups"`, oder Hilfsfunktionen bereitstellen. Das sind kurze Bash-Funktionen für wiederkehrende Handgriffe, die direkt im Terminal verfügbar sein sollen. So wie diese Funktion, die ein Verzeichnis anlegt und sofort hinein wechselt, mit `mkdir` und  `cd` in einem Schritt:
+
+```bash
+mkcd() {
+  if [ -z "${1:-}" ]; then
+    echo "Usage: mkcd <verzeichnis>" >&2
+    return 1
+  fi
+
+  mkdir -p -- "$1" && cd -- "$1"
+}
+```
+
+Änderungen greifen standardmäßig erst in neu geöffneten Terminals. Damit die Funktion in der laufenden Sitzung sofort aktiv wird, lädt man die Datei neu:
+
+```bash
+source ~/.bashrc
+
+```
+
+## Anhang 1: Netzwerk Troubleshooting
+
+Ein Netzwerkproblem hat fast immer **eine** Ursache auf **einer** Ebene. Man prüft von unten nach oben und hört beim ersten Fehler auf, weil alles darüber davon abhängt.
+
+## 1. Die Grundidee: von unten nach oben prüfen
+
+| # | Ebene | Frage | Werkzeug |
+|---|---|---|---|
+| 1 | Schnittstelle | Ist die Netzwerkkarte **aktiv**? | `ip -br link`, `ip -br addr` |
+| 2 | IP-Adresse | Habe ich eine **Adresse**? | `ip -br addr` |
+| 3 | Routing | Gibt es ein **Gateway** (Standardroute)? | `ip route` |
+| 4 | Gateway | Ist das Gateway **erreichbar**? | `ping GATEWAY` |
+| 5 | Internet | Komme ich **per IP-Adresse** nach draußen? | `ping 1.1.1.1`, `tracepath` |
+| 6 | Namen (DNS) | Kann ich **Namen auflösen**? | `getent hosts NAME`, `dig NAME` |
+| 7 | Port/Dienst | Lauscht der Zielrechner am **Port**? | `nc -zv HOST PORT`, `ss -tln` |
+| 8 | Anwendung | Funktioniert das **Programm** (HTTP, SSH)? | `curl -v`, `ssh -v` |
+
+**Der wichtigste Trick:** *Per IP geht es, per Name nicht?* → DNS (Ebene 6). *Ping geht, aber `curl` nicht?* → Port, Firewall oder Anwendung (Ebene 7/8). *Ping geht nicht, aber alles andere?* → ICMP wird nur gefiltert, **kein** Fehler (viele Netze sperren Ping).
+
+**Die erste Frage vor jedem Debuggen:** *Hat es schon einmal funktioniert? Was hat sich geändert?* (Neues Netz, VPN, Umzug der VM, Update, Firewall, Zugangsdaten.)
 
