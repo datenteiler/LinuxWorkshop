@@ -1,12 +1,12 @@
-# Die Linux-Kommandozeile für den Arbeitsalltag
+# Workshop: Die Linux-Kommandozeile für den Arbeitsalltag
 
-**Dozent:** Christian Imhorst
+**Dozent:** Christian Imhorst | **Ort   :** Kloster Drübeck | **Datum :** 03.12.2026
 
 ### Vorbereitungen
 
-Für den Workshop wird Ubuntu 26.04 als Server-Variante, inklusive openSSH-Server, in einer virtuellen Maschine (VM) installiert. Für die VM reichen **4096 MB (4 GB) Arbeitsspeicher (RAM)** mit **2 Prozessor-Kernen** und **25 GB Festplatte**.
+Für den Workshop wird Ubuntu 26.04 als Server-Variante, inklusive OpenSSH-Server, in einer virtuellen Maschine (VM) installiert. Für die VM reichen **4096 MB (4 GB) Arbeitsspeicher (RAM)** mit **2 Prozessor-Kernen** und **25 GB Festplatte**.
 
-Nach dem Neustart der virtuellen Maschine weden alle Updates installiert und für den SSH-Zugriff der entsprechende Dienst aktiviert:
+Nach dem Neustart der virtuellen Maschine werden alle Updates installiert und für den SSH-Zugriff der entsprechende Dienst aktiviert:
 
 ```bash
 # Alle Updates machen
@@ -26,15 +26,15 @@ Damit im Terminal über SSH auf die VM zugegriffen werden kann, muss in VirtualB
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | SSH | TCP | 127.0.0.1 | 2222 | (leer) | 22 |
 
-**Hinweis:** Die Host-IP kann leer bleiben oder auf 127.0.0.1 gesetzt werden, um den Zugriff auf den lokalen Host zu beschränken. Der Host-Port (hier 2222) muss ein freier Port auf dem Computer sein. ⁠
+**Hinweis:** Die Host-IP kann leer bleiben oder auf 127.0.0.1 gesetzt werden, um den Zugriff auf den lokalen Host zu beschränken. Der Host-Port (hier 2222) muss ein freier Port auf dem Computer sein.
 
-Nach dem die VM wieder gestartet wurde, kann man sich im Terminal unter Windows oder Linux mit SSH zum Ubuntu-Gast verbinden:
+Nachdem die VM wieder gestartet wurde, kann man sich im Terminal unter Windows oder Linux mit SSH zum Ubuntu-Gast verbinden:
 
 ```bash
-ssh -p 2222 christan@localhost
+ssh -p 2222 christian@localhost
 ```
 
-Der Parameter `-p 2222` ist nur nötig, weil VirtualBox standardmäßig ein eigenes, vom Host-PC abgeschottetes Netzwerk benutzt. Wenn Gast und Host im selben Netzwerk sind oder **Virt-Manager** für die VM genutzt wird, benötigt man keine Port-Weiterleitung. Dann benutzt man einfach die IP-Adresse der Gast-VM, beispielsweise `ssh christian@192.168.200.10`. 
+Der Parameter `-p 2222` ist nur nötig, weil VirtualBox standardmäßig ein eigenes, vom Host-PC abgeschottetes Netzwerk benutzt. Wenn Gast und Host im selben Netzwerk sind oder **Virt-Manager** für die VM genutzt wird, benötigt man keine Port-Weiterleitung. Dann benutzt man einfach die IP-Adresse der Gast-VM, beispielsweise: `ssh christian@192.168.200.10` 
 
 ### Schlüssel erstellen für sicheren Zugriff
 Da Passwörter erraten werden können, nutzt man sichere private Schlüssel, um sich mit dem Server zu verbinden. Für die Erstellung des Schlüssels wird der Befehl `ssh-keygen` benutzt. Die Option `-t` bestimmt den Verschlüsselungsalgorithmus, `-C` ist ein Kommentar und `-f` der Speicherort:
@@ -43,10 +43,10 @@ Da Passwörter erraten werden können, nutzt man sichere private Schlüssel, um 
 ssh-keygen -t ed25519 -C "christian@ubuntu01" -f ~/.ssh/id_ubuntu01
 ```
 
-Das Passwort, das erstellt werden kann, ist optional. Lässt man es leer, kann man sich einfach ohne Passwort anmelden. Das ist in einer Testumgebung gut, in einer Produktivumgebung ist es besser mit Passwort. Dabei entstehen im eigenen Verzeichnis `~/.ssh` zwei neue Dateien:
+Das Passwort, das erstellt werden kann, ist optional. Lässt man es leer, kann man sich einfach ohne Passwort anmelden. Das ist in einer Testumgebung gut, in einer Produktivumgebung ist es aber besser und sicherer, den privaten Schlüssel mit einem Passwort zu entsperren. Dabei entstehen im eigenen Verzeichnis `~/.ssh` zwei neue Dateien:
 
 * `id_ubuntu01` -- privater Schlüssel (bleibt lokal)
-* `id_ubuntu01.pup` -- öffentlicher Schlüssel (wird übertragen)
+* `id_ubuntu01.pub` -- öffentlicher Schlüssel (wird übertragen)
 
 Der öffentliche Schlüssel wird dann auf den Server übertragen:
 
@@ -54,9 +54,9 @@ Der öffentliche Schlüssel wird dann auf den Server übertragen:
 ssh-copy-id -p 2222 -i ~/.ssh/id_ubuntu01.pub christian@localhost
 ```
 
-Windows hat kein `ssh-copy-id`. Ist man aber mit dem Passwort auf dem Server angemeldet, kann der Inhalt der Datei `id_ubuntu01.pup` vom Host in die Datei `~/.ssh/authorized_keys` auf dem Gast **ubuntu01** mit einem Texteditor wie `nano` eingetragen werden.
+Windows hat kein `ssh-copy-id`. Ist man aber mit dem Passwort auf dem Server angemeldet, kann der Inhalt der Datei `id_ubuntu01.pub` vom Host in die Datei `~/.ssh/authorized_keys` auf dem Gast **ubuntu01** mit einem Texteditor wie `nano` eingetragen werden.
 
-Anschließend logged man sich mit dem Schlüssel auf dem Ubuntu-Server ein:
+Anschließend meldet man sich mit seinem privaten Schlüssel auf dem Ubuntu-Server an:
 
 ```bash
 ssh -p 2222 -i ~/.ssh/id_ubuntu01 christian@localhost
@@ -64,12 +64,17 @@ ssh -p 2222 -i ~/.ssh/id_ubuntu01 christian@localhost
 
 Damit ist die Lernumgebung eingerichtet.
 
+<div style="page-break-after: always;"></div>   
+
 > **Keine VM? Kein Problem!** 
 >
-> Linux kostet keine Lizenzgebühren und hat keine hohehn Hardware-Anforderungen. Es lässt sich textbasiert steuern und beliebig oft automatisiert klonen. Genau diese Vielfalt ist unser größter Vorteil: 
-> 1. Verschiedene Linux-Versionen (Distributionen) kostenfrei und ohne Account testen bei [Distrosea](https://distrosea.com/de/). Für diesen Kurs (L|X|K)Ubuntu starten, das Terminal öffnen und da das Tastatur-Layout mit dem Befehl `setxkbmap de` auf deutsch umstellen.
-> 2. Die [Google Cloud Shell](https://shell.cloud.google.com/) ist eine kostenlose, browserbasierte Linux-Shell-Umgebung (Ubuntu/Debian-basiert), die eine Kommandozeile auf der Google Cloud Platform ermöglicht. Vorraussetzung ist ein Google-Account.
-> 3. Eine weitere Möglihkeit ist Github Codespaces, eine cloud-basierte Entwicklungsumgebung, die von GitHub bereitgestellt wird. Für persönliche GitHub-Konten gibt es ein monatliches Gratis-Kontingent.
+> Linux kostet keine Lizenzgebühren und hat keine hohen Hardware-Anforderungen. Es lässt sich textbasiert steuern und beliebig oft automatisiert klonen. Genau diese Vielfalt ist unser größter Vorteil: 
+>
+> 1. Verschiedene Linux-Versionen (Distributionen) kann man kostenfrei und ohne Account bei [Distrosea](https://distrosea.com/de/) testen. Für diesen Kurs (L|X|K)Ubuntu starten, das Terminal öffnen und da das Tastatur-Layout mit dem Befehl `setxkbmap de` auf deutsch umstellen.
+>
+> 2. Die [Google Cloud Shell](https://shell.cloud.google.com/) ist eine kostenlose, browserbasierte Linux-Shell-Umgebung (Ubuntu/Debian-basiert), die eine Kommandozeile auf der Google Cloud Platform ermöglicht. Voraussetzung ist ein Google-Account.
+>
+> 3. Eine weitere Möglichkeit sind GitHub Codespaces, eine cloudbasierte Entwicklungsumgebung, die von GitHub bereitgestellt wird. Für persönliche GitHub-Konten gibt es ein monatliches Gratis-Kontingent.
  
 
 ## 1. Navigation und Arbeiten im Dateisystem
@@ -97,9 +102,9 @@ Auf einem Linux-Server ohne grafische Benutzeroberfläche (GUI) wird im **Termin
 
 ```bash
 christian@ubuntu01:~$ pwd         # Wo bin ich?
-/home/christian
+ /home/christian
 christian@ubuntu01:~$ whoami      # Wer bin ich?
-christian
+ christian
 christian@ubuntu01:~$ hostnamectl # Was bin ich? (gekürzt)
  Static hostname: ubuntu01
        Icon name: computer-vm
@@ -108,7 +113,7 @@ Operating System: Ubuntu 26.04.1 LTS
           Kernel: Linux 7.0.0-44-generic
     Architecture: x86-64
 ```
-Im weiteren Verlauf wird der Prompt nicht mehr gezeigt, sondern nur noch der jeweilige Befehl und was er ausgibt.
+Im weiteren Verlauf wird der Prompt nicht mehr gezeigt, sondern nur noch der jeweilige Befehl und eventuell noch, was er ausgibt.
 
 ### Kleine "Überlebensregeln" für die Kommandozeile
 
@@ -134,6 +139,8 @@ Besonders praktisch ist **Tab**, weil es einem viel Tipparbeit erspart. Drückt 
 ### Eine Tour durch Linux - Die Dateisystemstruktur
 Im Gegensatz zu Windows besitzt Linux kein physisches Laufwerk wie `C:` als Basis für das Dateisystem. Stattdessen verwendet es ein logisches Dateisystem. An der Spitze der Dateisystemstruktur befindet sich `/`, das oft als **root** oder Wurzel bezeichnet wird. Wie bei einem Baum verzweigen sich die anderen Verzeichnisse von dieser Wurzel. Der Befehl, um diese Baumstruktur anzuzeigen heißt `tree`:
 
+<div style="page-break-after: always;"></div>   
+
 ```bash
 tree / -L1
 /
@@ -147,7 +154,7 @@ tree / -L1
 ├── lib64 -> usr/lib64  # Bibliotheken (Symlink)
 ├── lost+found          # Dateisystem-Verzeichnis
 ├── media               # Wechselmedien wie USB-Sticks
-├── mnt                 # manueller Eingängepunkt
+├── mnt                 # manueller Einhängepunkt
 ├── opt                 # optionale Programme
 ├── proc                # Pseudo-Dateisystem Prozess-/Kernelinfos
 ├── root                # Home-Verzeichnis von root
@@ -161,9 +168,11 @@ tree / -L1
 └── var                 # veränderliche Daten, z.B. Logdateien
 ```
 
-Um von der Kommandozeile aus durch das Dateissystem navigieren zu können, ist es wichtig, diese Verzeichnisse zu verstehen.
+Um von der Kommandozeile aus durch das Dateisystem navigieren zu können, ist es wichtig, diese Verzeichnisse zu verstehen.
 
 ### Anatomie eines Befehls
+
+Für die Navigation durch das Dateisystem, benötigen wir oft Befehle wie `cd` oder `ls`. Schauen wir uns das bei `ls` näher an:
 
 ```text
 ls  -l   -a   /etc
@@ -174,12 +183,16 @@ ls  -l   -a   /etc
 
 Kurze Optionen lassen sich kombinieren: `ls -l -a` = `ls -la`. Lange Optionen beginnen mit zwei Strichen (`--all`).
 
+<div style="page-break-after: always;"></div>   
+
 ### Basisbefehle
+
+Weitere Befehle, die uns bei der Navigation durch das Dateisystem behilflich sind:
 
 | Befehl | Bedeutung | Praxis-Beispiel |
 | :--- | :--- | :--- |
 | `pwd` | Zeigt das aktuelle Arbeitsverzeichnis an | `pwd` |
-| `ls` | Listet alle Dateien (außer den versteckten auf | `ls` |
+| `ls` | Listet alle Dateien (außer den versteckten) auf | `ls` |
 | `ls -lah` | Listet alle Dateien inkl. versteckten (`.`) detailliert und in lesbarer Größe (`-h`) auf | `ls -lah ~` |
 | `ll` | Ist ein Alias von `ls -alF` | `ll ~` |
 | `cd <pfad>` | Wechselt das Verzeichnis (*change directory*) `cd -` springt zum letzten Verzeichnis zurück | `cd /var/log` |
@@ -189,8 +202,11 @@ Kurze Optionen lassen sich kombinieren: `ls -l -a` = `ls -la`. Lange Optionen be
 | `whereis` | Sucht nach Binärdateien | `whereis tar` |
 | `which` | Liefert nur Binärdateien, die in der `PATH`-Variablen stehen | `which tar` |
 
+<div style="page-break-after: always;"></div>   
 
 ### Verzeichnisse und Dateien anlegen und wieder löschen
+
+Wenn wir schonmal da sind, wollen wir mit den Dateien und Verzeichnissen auch etwas machen:
 
 | Befehl | Bedeutung | Praxis-Beispiel |
 | :--- | :--- | :--- |
@@ -200,8 +216,8 @@ Kurze Optionen lassen sich kombinieren: `ls -l -a` = `ls -la`. Lange Optionen be
 | `echo` | Text auf der Kommandozeile ausgeben und mit `>` in eine Datei umleiten | `echo "Hallo" > daten/hallo.txt` |
 | `cat` | Inhalt der Textdatei auslesen, mit `lolcat` bunt | `cat hallo.txt` |
 | `cat` | Inhalt mit dem Umleitungs-Operator `>` in eine Textdatei schreiben, mit `>>` anhängen | `cat > hallo.txt` |
-| `cp` | Eine Datei kopieren (*copy*) | `cp daten/datei.txt``daten/weitere/kopie.txt` |
-| `mv` | Eine Datei verschieben oder umbennen (*move*) | `mv daten/datei.txt``daten/meine_datei.txt` |
+| `cp` | Eine Datei kopieren (*copy*) | `cp daten/datei.txt daten/weitere/kopie.txt` |
+| `mv` | Eine Datei verschieben oder umbenennen (*move*) | `mv daten/datei.txt daten/meine_datei.txt` |
 | `rmdir` | Verzeichnisse löschen, wenn sie leer sind (*remove directory*) | `rmdir daten/weitere/dateien` |
 | `rm` | Datei löschen, `-i` fragt nach, `-r` löscht Dateien rekursiv inkl. Verzeichnis, `-f` löscht ohne Gnade | `rm -rf ~/daten` | 
 
@@ -211,10 +227,10 @@ Der Befehl `rm` kann sehr gefährlich sein, besonders als `rm -rf`, weil er ohne
 
 ```bash
 ls -rf /home/christian/ daten/meine_datei.txt
-daten/meine_datei.txt
+ daten/meine_datei.txt
 
 /home/christian/:
-daten  .bash_logout  .bashrc  .ssh  .cache  .bash_history  .profile  ..  .
+ daten  .bash_logout  .bashrc  .ssh  .cache  .bash_history  .profile
 ```
 
 ### Hilfe bekommen
@@ -224,8 +240,8 @@ Nahezu alle Befehle, Anwendungen und Dienstprogramme unter Linux haben eigene Hi
 | Befehl | Bedeutung | Beispiel |
 | :--- | :--- | :--- |
 | `befehl --help` | Kurzübersicht der Optionen | `ls --help` |
-| `less` | Ein Terminalprogramm zum seitenweisen Anzeigen von Textdateien bzw. Hilfedatein | `ls --help \| less` |
-| `man befehl` | Ausführliche Handbuchseite (Beenden mit **q**, Suchen mit **/**) | `man grep` |
+| `less` | Seitenweisen Anzeigen von Textdateien bzw. Hilfedateien | `ls --help \| less` |
+| `man befehl` | Ausführliche Handbuchseite (Beenden mit **q**, Durchsuchen mit **/**) | `man grep` |
 | `type befehl` | Ist es ein Programm, Alias oder Shell-Builtin? | `type cd` |
 | `which befehl` | Wo liegt das Programm? | `which ls` |
 | `apropos stichwort` | Handbuchseiten nach Stichwort suchen | `apropos copy` |
@@ -236,16 +252,16 @@ Ruft man die Handbuchseiten mit `man` auf, kann man sie mit `/Suchbegriff` durch
 
 ### Filtern mit `grep`
 
-Auf der Kommandozeile sucht man häufig nach Schlüsselwörtern, dabei hilft der Befehl `grep`. Der Befehl wird auch häufig eingesetzt, wenn die Ausgabe des einen Befehls über die Pipeline `|` mit `grep` nach bestimmten Begriffen durchsucht werden soll.
+Auf der Kommandozeile sucht man oft nach Schlüsselwörtern, dabei hilft der Befehl `grep`. Der Befehl wird auch häufig eingesetzt, wenn die Ausgabe des einen Befehls über die Pipeline `|` mit `grep` nach bestimmten Begriffen durchsucht werden soll.
 
 | Bedeutung | Beispiel |
 | :--- | :--- |
-| Einen gesuchten Befehl aus `history` mit `grep` filtern | `history \| grep cd` |
-| Groß-/Kleinschreibung ignorieren | `history \| grep -i hallo` |
-| Mehrere Muster mit erweitertem Regex (`-E`) | `history \| grep -E -i 'find\|which\|whereis'` |
-| Anzahl der Treffer zählen | `history \| grep cat \| wc -l` |
-| Nur die ersten 3 Treffer anzeigen | `history \| grep "git" \| head -3` |
-| Suchen in einer Datei. **Useless use of cat**, weil `grep` die Datei selbst öffnen kann | `cat /var/log/syslog \| grep -i "error"` |
+| Einen gesuchten Befehl aus `history` mit `grep` filtern | `history` &#124; `grep cd` |
+| Groß-/Kleinschreibung ignorieren | `history` &#124; `grep -i hallo` |
+| Mehrere Muster mit erweitertem Regex (`-E`) | `history` &#124; `grep -E -i 'find`&#124;`which`&#124;`whereis'` |
+| Anzahl der Treffer zählen | `history` &#124; `grep cat` &#124; `wc -l` |
+| Nur die ersten 3 Treffer anzeigen | `history` &#124; `grep "git"` &#124; `head -3` |
+| Suchen in einer Datei. **Useless use of cat**, weil `grep` die Datei selbst öffnen kann | `cat /var/log/syslog ` &#124; `grep -i "error"` |
 | **Besser**: Datei direkt als Argument für die Suche mitgeben | `grep -i "error" /var/log/syslog` |
 | Rekursive Suche in einem Verzeichnisbaum | `grep -r "Spock" trekki/` *) |
 
@@ -278,23 +294,27 @@ Um unter Linux Dateien und Verzeichnisse vor unbefugtem Zugriff oder Verfälschu
 für jede Datei und jedes Verzeichnis den Berechtigungsstatus für die Eigentümerin der Datei, für bestimmte Benutzergruppen und für alle anderen festlegen. Für ein Mehrbenutzer-Betriebssystem, das unternehmensweit arbeitet, eine unbedingte Notwendigkeit.
 
 ### Verschiedene Arten von Benutzern
-Der Benutzer *root* ist in Linux allmächtig und darf im System im Prinzip alles machen. Andere dagegen sind in ihrer "Be-
-wegungsfreiheit" eingeschränkt. Diese anderen Benutzer werden normalerweise in Gruppen zusammengefasst, in
+Der Benutzer *root* ist in Linux allmächtig und darf im System im Prinzip alles machen. Andere dagegen sind in ihrer
+"Bewegungsfreiheit" eingeschränkt. Diese anderen Benutzer werden normalerweise in Gruppen zusammengefasst, in
 denen alle im Allgemeinen eine ähnliche Funktion haben:
 
 | Befehl | Bedeutung | Beispiel |
 | :--- | :--- | :--- |
-| `id` | Zeigt Informationen über den Benutzer und Gruppen | `id root` |
-| `groups` | Zeigt die Gruppenmitgliedschaft eines Benutzers an | `groups root` |
+| `id` | Informationen über Benutzer und Gruppen | `id root` |
+| `groups` | Gruppenmitgliedschaft eines Benutzers | `groups root` |
+
+<div style="page-break-after: always;"></div>   
 
 Unter Linux gehört jeder Prozess und jede Datei einem Benutzer und einer Gruppe. Der Kernel entscheidet bei jedem Zugriff anhand von Zahlen (UID/GID), nicht anhand von Namen.
 
 | Kontotyp | UID-Bereich (Ubuntu) | Beispiele | Anmeldung |
 |---|---|---|---|
-| **root** | 0 | `root` | Auf Ubuntu per SSH und Passwort meist deaktiviert, Arbeit über `sudo` |
-| **Systembenutzer** | 1–999 | `daemon`, `syslog`, `www-data` | Keine. Shell ist `/usr/sbin/nologin`. Dienste laufen unter eigenen Konten, damit ein Fehler nicht das ganze System betrifft |
+| **root** | 0 | `root` | Kann deaktiviert sein: `sudo` |
+| **Systembenutzer** | 1–999 | `daemon`, `syslog`, `www-data` | Dienstkonten ohne Anmeldung. Shell ist `/usr/sbin/nologin` |
 | **Normale Benutzer** | ab 1000 | `christian` | Ja |
 | **nobody** | 65534 | `nobody` | Platzhalter ohne Rechte |
+
+<div style="page-break-after: always;"></div>   
 
 Der Benutzer `christian` ist in den folgenden Gruppen:
 
@@ -309,14 +329,16 @@ Der Benutzer `christian` ist in den folgenden Gruppen:
 | `users` | Allgemeine Gruppe für reguläre Benutzer (GID 100), wenig praktische Bedeutung |
 | `lxd` | Zugriff auf **LXD-Container** (Linux-Container, ähnlich Docker) – wird bei der Installation von LXD automatisch hinzugefügt |
 
+<div style="page-break-after: always;"></div>   
+
 ### Wichtige Dateien
 
 Die Informationen über Benutzer-IDs befinden sich in diesen Dateien:
 
 | Datei | Inhalt | Lesbar für | Hinweis |
 |---|---|---|---|
-| `/etc/passwd` | Benutzerkonten (Name, UID, GID, Home, Shell) | alle | Trotz Namen **keine** Passwörter mehr |
-| `/etc/shadow` | Passwort-Hashes, Ablaufdaten | nur root (und Gruppe `shadow`) | Nie ausgeben oder weitergeben. |
+| `/etc/passwd` | Benutzerkonten (Name, UID, GID, Home, Shell) | alle | Stehen **keine** Passwörter mehr drin |
+| `/etc/shadow` | Passwort-Hashes, Ablaufdaten | nur root (und Gruppe `shadow`) | Nie aus- oder weitergeben. |
 | `/etc/group` | Gruppen und ihre Mitglieder | alle | |
 | `/etc/sudoers`, `/etc/sudoers.d/` | Wer darf was als wer ausführen | nur root | **Nie mit einem normalen Editor ändern**, immer `visudo` (prüft die Syntax) |
 
@@ -427,7 +449,7 @@ chmod -vR a+X workshop/
 ```
 Das `a` steht für alles, das große `X` ist bedingt: "Gib Execute-Berechtigung, außer es ist eine normale Datei, die noch nicht ausführbar ist."
 
-Ein kleines `x` dagegen wäre hier bedingunslos: "Gib Execute-Berechtigung, egal was die `umask` sagt." Z.B. wie hier mit den Schreibrechten (`w`):
+Ein kleines `x` dagegen wäre hier bedingungslos: "Gib Execute-Berechtigung, egal was die `umask` sagt." Z. B. wie hier mit den Schreibrechten (`w`):
 
 ```bash
 chmod -vR a+w workshop/
@@ -445,6 +467,8 @@ sudo chown -v root:adm workshop/dir1/datei
  changed ownership of 'workshop/dir1/datei' from christian:christian to root:adm
 ```
 
+<div style="page-break-after: always;"></div>   
+
 ### Spezielle Berechtigungen
 
 Zusätzlich zu den drei allgemeinen Berechtigungen rwx besitzt Linux drei spezielle Berechtigungen, die etwas komplizierter sind. Diese besonderen Berechtigungen sind das Setzen der Benutzer-ID (oder SUID), das Setzen der Gruppen-ID (SGID) und das Sticky Bit. Das SUID-Bit sagt bspw., dass jeder Benutzer die Datei mit den Berechtigungen des Eigentümers ausführen darf, diese Rechte aber nicht über die Benutzung dieser Datei hinausgehen. Um das SUID-Bit zu setzen, gibt man eine 4 vor den normalen Berechtigungen an: `chmod 4644 datei`. Für Gruppenberechtigungen eine 2 für das SGID-Bit: `chmod 2644 dateiname`.
@@ -454,7 +478,7 @@ ls -l /usr/bin/sudo
  -rwsr-xr-x 1 root root 1090848 Aug 27 08:15 /usr/bin/sudo
 ```
 
-In der ersten Gruppe der Berechtigungen (der für den Eigentümer) sieht man ein `s` anstelle eines `x`. Das ist die Art und Weise, wie Linux das gesetzte SUID-Bit repräsentiert. Jeder, der `sudo` benutzen darf, hat während er `sudo` benutzt, root-Rechte.   
+In der ersten Gruppe der Berechtigungen (der für den Eigentümer) sieht man ein `s` anstelle eines `x`. Das ist die Art und Weise, wie Linux das gesetzte SUID-Bit repräsentiert. Jeder, der `sudo` benutzen darf, hat während er `sudo` benutzt, root-Rechte.
 
 Der Sticky Bit ist ein Spezial-Erlaubnis-Bit, das nur auf Verzeichnissen sinnvoll ist. Es schränkt ein, wer Dateien darin löschen oder umbenennen darf:
 
@@ -505,15 +529,16 @@ ps
    1575 pts/0    00:00:00 ps
 ```
 
-Der Linux-Kernel weist allen Prozessen nacheinander bei ihrer Entstehung eine eindeutige PID zu. Arbeitet man mit Prozessen in Linux, muss man oft deren Prozess-ID angeben, weshalb es wichtiger ist, auf die Prozess-ID als auf den Namen des Prozesses zu achten. Für sich allein liefert der Befehl ps gar nicht so viele Informationen, man sieht gerade mal, dass die Bash geöffnet ist und die PID 1401 hat. Um mehr zu sehen, benötigt man zusätzliche Optionen. 
+Der Linux-Kernel weist allen Prozessen nacheinander bei ihrer Entstehung eine eindeutige PID zu. Arbeitet man mit Prozessen in Linux, muss man oft deren Prozess-ID angeben, weshalb es wichtiger ist, auf die Prozess-ID als auf den Namen des Prozesses zu achten. Für sich allein liefert der Befehl ps gar nicht so viele Informationen, man sieht gerade mal, dass die Bash geöffnet ist und die PID in diesem Fall 1401 ist. Um mehr zu sehen, benötigt man zusätzliche Optionen. 
 
 ```bash
 man ps
  ...
  Diese Version von ps akzeptiert verschiedene Arten von Optionen:
-       1   UNIX-Optionen, die gruppiert sein können und denen ein Bindestrich vorangestellt werden darf.
-       2   BSD-Optionen, die gruppiert sein können und denen kein Bindestrich vorangestellt werden muss.
-       3   Lange GNU-Optionen, denen zwei Bindestriche vorangestellt werden müssen.
+
+      1   UNIX-Optionen, die gruppiert sein können und denen ein Bindestrich vorangestellt werden darf.
+      2   BSD-Optionen, die gruppiert sein können und denen kein Bindestrich vorangestellt werden muss.
+      3   Lange GNU-Optionen, denen zwei Bindestriche vorangestellt werden müssen.
 ```
 
 Für die meisten Linux-Admins sind die BSD-Optionen ohne Bindestrich wie `ps aux` der erste Griff, die UNIX-Optionen `ps -ef` mit Bindestrich der zweite. Der zeigt dafür aber die Prozesshierarchien (PPID) an.
@@ -567,13 +592,15 @@ ps -U christian --format %cpu,%mem,cmd --sort -%mem | head -n 4
   0.1  0.2 sshd-session: christian@pts/0
 ```
 
-###  Mit top die ressourcenhungrigsten Prozesse finden
+### Mit top die ressourcenhungrigsten Prozesse finden
 
-Eine andere Möglichkeit, Prozess nach ihrem Ressourcen-Verbrauch zu sortieren, bietet `top`. Nach dem Start soortiert `top` vom Prozess mit der höchsten CPU-Last absteigend. Mit der Tastenkombination **Shift+M** wird der Prozess mit dem höchsten Arbeitsspeicherverbrauch angezeigt. Mit **Shift+P** wechselt man wieder zurück zur höchsten Prozessorlast.
+Eine andere Möglichkeit, Prozesse nach ihrem Ressourcenverbrauch zu sortieren, bietet `top`. Nach dem Start sortiert `top` die Prozesse mit der höchsten CPU-Last absteigend. Mit der Tastenkombination **Shift+M** wird der Prozess mit dem höchsten Arbeitsspeicherverbrauch angezeigt. Mit **Shift+P** wechselt man wieder zurück zur höchsten Prozessorlast.
 
 Mit `htop` gibt es eine interaktive, moderne Weiterentwicklung von `top`, die wesentlich übersichtlicher ist. Dagegen ist `btop` die nächste Stufe: kein reiner Prozessviewer wie `htop`, sondern ein Ressourcen-Dashboard, das CPU, RAM, Disks, Netzwerk und Prozesse auf einem Bildschirm zeigt. 
 
-###  Prozesse im Hintergrund ausführen
+<div style="page-break-after: always;"></div>   
+
+### Prozesse im Hintergrund ausführen
 
 Um Prozesse im Hintergrund auszuführen, hängt man am Ende des Befehls einfach ein `&` an. Das Ausführen eines Prozesses im Hintergrund bedeutet ganz einfach, dass er weiterläuft, aber dafür das Terminal nicht braucht. Das Terminal ist auf diese Weise frei für andere Aufgaben:
 
@@ -584,11 +611,11 @@ sleep 600 &
 
 ### Prozesse beenden
 
-Problematische Prozesse, die als *Zombie-Prozess* eingefroren sind oder zuviele Ressourcen belegen, können mit `kill` beendet werden, nachdem man sie identifiziert hat. Prozesse werden mit **Signalen** gesteuert, weshalb der Name `kill` eher irreführend ist. Es **sendet ein Signal**, standardmäßig SIGTERM, um den Prozess normal zu beenden. Gebräuchliche Kill-Signale sind:
+Problematische Prozesse, die als *Zombie-Prozess* eingefroren sind oder zu viele Ressourcen belegen, können mit `kill` beendet werden, nachdem man sie identifiziert hat. Prozesse werden mit **Signalen** gesteuert, weshalb der Name `kill` eher irreführend ist. Es **sendet ein Signal**, standardmäßig SIGTERM, um den Prozess normal zu beenden. Gebräuchliche Kill-Signale sind:
 
 | Nr. | Name | Beschreibung |
 |---|---|---|
-| 1 | `SIGHUP` | Konfiguration neu laden, Dienste neu starten ⁠|
+| 1 | `SIGHUP` | Konfiguration neu laden, Dienste neu starten |
 | 2 | `SIGINT` | Schwaches Kill-Signal, ohne Garantie |
 | 15 | `SIGTERM` | Standard Kill-Signal, Prozess normal beenden |
 | 9 | `SIGKILL` | Absolutes Kill-Signal. Zwingt den Prozess zu stoppen |
@@ -600,9 +627,10 @@ while true; do logger -t heartbeat "tick $(date +%T)"; sleep 5; done &
 tail -f /var/log/syslog # Beenden mit Strg+c
 # PID des Hintergrund-Prozesses herausfinden
 jobs -l
-fg %1 # Holt den 1. Job in den Fordergrund, bg zum Hintergrund
+fg %1 # Holt den 1. Job in den Vordergrund, bg zum Hintergrund
 kill <PID>
 ```
+<div style="page-break-after: always;"></div>   
 
 **Wichtig bei SSH:** Hintergrundjobs gehören zur Shell-Sitzung. Bricht die SSH-Verbindung ab, erhält die Shell **SIGHUP** und beendet ihre Jobs, d.h. intensive Rechenoperationen werden abgebrochen. Abhilfe für lange Läufe:
 
@@ -627,7 +655,7 @@ tmux attach -t heartbeat
 
 ## Dienste starten und stoppen
 
-Unter Linux ist ein Dienst eine Anwendung, die im Hintergrund läuft und darauf wartet, dass wir sie benutzen. Es gibt dutzende von Dienste, die bereits installiert sind. Andere werden zusammen mit Programmen installiert oder von Admins selber geschrieben. Zuerst schauen wir uns an, wie wir Dienste unter Linux starten, stoppen und neu starten können.
+Unter Linux ist ein Dienst eine Anwendung, die im Hintergrund läuft und darauf wartet, dass wir sie benutzen. Es gibt Dutzende Dienste, die bereits installiert sind. Andere werden zusammen mit Programmen installiert oder von Administratoren selbst geschrieben. Zuerst schauen wir uns an, wie wir Dienste unter Linux starten, stoppen und neu starten können.
 
 ### Grundbegriffe
 
@@ -640,6 +668,8 @@ Unter Linux ist ein Dienst eine Anwendung, die im Hintergrund läuft und darauf 
 | **Target** (`.target`) | Gruppe von Units/Zielzustand (z. B. `multi-user.target`, `timers.target`) |
 | **Socket**, **Mount**, **Path** | Weitere Unit-Typen |
 | **journal** | Zentrales Log von systemd, Abfrage mit `journalctl` |
+
+<div style="page-break-after: always;"></div>   
 
 ### Dienste verwalten mit `systemctl`
 
@@ -656,12 +686,15 @@ Befehle, die etwas **ändern**, brauchen Administratorrechte (`sudo`). Lesende B
 | Deaktivieren **und** sofort stoppen | `sudo systemctl disable --now chrony` |
 | Komplett sperren (auch manueller Start verhindert) | `sudo systemctl mask NAME` / `unmask NAME` |
 
-`.service` darf man weglassen (`chrony` = `chrony.service`).
+Wobei man die Endung `.service` weglassen kann, dann ist `chrony` = `chrony.service`.
 
-### `systemctl status` lesen
+### Status lesen
+
+Den Status eines Dienstes erfährt man mit `systemctl status <Dienst>`:
 
 ```text
-● ssh.service - OpenBSD Secure Shell server
+systemctl status sshd
+ ● ssh.service - OpenBSD Secure Shell server
      Loaded: loaded (/usr/lib/systemd/system/ssh.service; enabled; preset: enabled)
      Active: active (running) since Sun 2026-11-29 09:12:03 CET; 13h ago
    Main PID: 842 (sshd)
@@ -671,10 +704,12 @@ Befehle, die etwas **ändern**, brauchen Administratorrechte (`sudo`). Lesende B
      CGroup: /system.slice/ssh.service
              └─842 "sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups"
 
-Nov 29 09:12:03 ws-vm01 systemd[1]: Started ssh.service - OpenBSD Secure Shell server.
+ Nov 29 09:12:03 ws-vm01 systemd[1]: Started ssh.service - OpenBSD Secure Shell server.
 ```
 
-*(Format-Beispiel, Werte und Pfade variieren.)*
+<div style="page-break-after: always;"></div>   
+
+Schauen wir uns die einzelnen Zeilen der Ausgabe genauer an:
 
 | Zeile | Bedeutung |
 |---|---|
@@ -687,13 +722,13 @@ Nov 29 09:12:03 ws-vm01 systemd[1]: Started ssh.service - OpenBSD Secure Shell s
 
 ### Einen eigenen Dienst erstellen
 
-Wie Dienste mit Systemd funktionieren erklärt sich oft am besten, wenn man schonmal einen eigenen Dienst geschrieben hat. Aus dem Heartbeat-Prozess wird ein Dienst. Dazu erstellen wir eine leere Unit-Datei mit einem Editor:
+Wie Dienste mit Systemd funktionieren, erklärt sich oft am besten, wenn man schonmal einen eigenen Dienst geschrieben hat. Um aus dem Heartbeat-Prozess einen eigenen Dienst zu erstellen, öffnen wir eine leere Unit-Datei mit einem Editor:
 
 ```bash
 nano /etc/systemd/system/heartbeat.service
 ```
 
-In diese Datei schreiben wir folgenden Inhalt, der unseren Dienst ausmacht:
+In dieser Datei beschreiben wir, was unseren Dienst ausmacht:
 
 ```ini
 [Unit]
@@ -709,7 +744,9 @@ Restart=on-failure
 WantedBy=multi-user.target   
 ```
 
-Für eine systemd-Unit muss das Prozentzeichen der Option bei `date` verdoppelt werden, andernfalls ersetzt `systemd` Zeichenfolgen, die mit `%` beginnen, beim Laden der Unit mit Werten wie z.B. `%T` durch `/tmp`.
+Für eine Systemd-Unit muss das Prozentzeichen der Option bei `date` verdoppelt werden, andernfalls ersetzt `systemd` Zeichenfolgen, die mit `%` beginnen, beim Laden der Unit mit Werten, wie z.B. `%T` durch `/tmp`.
+
+<div style="page-break-after: always;"></div>   
 
 Service-Units wie unsere sind wie folgt aufgebaut:
 
@@ -717,7 +754,7 @@ Service-Units wie unsere sind wie folgt aufgebaut:
 |---|---|
 | `[Unit]` | Beschreibung, Abhängigkeiten und Reihenfolge |
 | `[Service]` | Wie der Prozess gestartet und überwacht wird |
-| `[Install]` | Wnn soll der Dienst beim Boot starten (`enable`) |
+| `[Install]` | Wann soll der Dienst beim Boot starten (`enable`) |
 
 <br><br>
 
@@ -742,6 +779,8 @@ Service-Units wie unsere sind wie folgt aufgebaut:
 |---|---|
 | `WantedBy=` | `multi-user.target`, normaler Boot ohne GUI auf dem Server. Für Desktop wäre es `graphical.target` |
 
+<div style="page-break-after: always;"></div>   
+
 Prüfen wir, ob unsere Service-Datei in Ordnung ist, oder Fehler enthält:
 
 ```bash
@@ -756,7 +795,7 @@ sudo systemctl enable heartbeat.service --now
 sudo systemctl daemon-reload
 ```
 
-Diesen Dienst können wir jetzt mit `restart` neu starte, oder stoppen mit `stop`, oder ganz auschalten mit `disable`. Davor schauen wir aber in die Log-Dateien:
+Diesen Dienst können wir jetzt mit `restart` neu starten, mit `stop` stoppen oder mit `disable` vollständig ausschalten. Davor schauen wir aber in die Log-Dateien:
 
 ### Logs lesen mit `journalctl`
 
@@ -821,7 +860,7 @@ Für unseren Heartbeat-Dienst erstellen wir eine Timer-Unit unter `/etc/systemd/
 
 ```ini
 [Unit]
-Description=Systemdiagnose taeglich um 07:00
+Description=Systemdiagnose täglich um 07:00
 
 [Timer]
 OnCalendar=*-*-* 07:00:00
@@ -870,14 +909,17 @@ sudo systemctl daemon-reload
 systemctl list-timers --all
 ```
 
-**Kontrolle:**
+Für eigene Timer muss man kein root sein. Wie bei den Service-Units kann man auch eigene Timer-Dateien unter `~/.config/systemd/user/` erstellen.
 
-```text
-NEXT                        LEFT          LAST  PASSED  UNIT             ACTIVATES
-Mon 2026-11-30 07:00:00 CET 8h left       -     -       heartbeat.timer  heartbeat.service
+### Einen Dienst sperren
+
+Mit `systemctl mask` wird ein Dienst dauerhaft deaktiviert, indem seine Konfigurationsdatei mit einer symbolischen Verknüpfung auf `/dev/null` verknüpft wird. 
+
+```bash
+sudo systemctl mask heartbeat
 ```
 
-Für eigene Timer muss man kein root sein. Wie bei den Service-Units kann man auch eigene Timer-Dateien unter `~/.config/systemd/user/` erstellen.
+Dies verhindert, dass der Dienst manuell, automatisch beim Booten oder durch Abhängigkeiten anderer Dienste gestartet werden kann. Im Gegensatz zu `disable` wird jeder Startversuch des Dienstes blockiert. Um den Dienst wieder nutzbar zu machen, muss die Sperre mit `systemctl unmask` explizit aufgehoben werden. 
 
 ## 4. Einführung in einfache Shell-Skripte zur Automatisierung
 
@@ -897,19 +939,19 @@ Für eigene Timer muss man kein root sein. Wie bei den Service-Units kann man au
 
 ```
 
-Als Linux-Admin muss man häufig Aufgaben automatisieren, manchmal sogar mit mehreren Tools. Das lässt sich am effizientesten mit kurze Programme erledigen, die man selbst schreibt. Für den Einstieg in das Skripting schreiben wir ein einfaches bash-Shell-Skript, das wir nach und nach erweitern werden.
+Als Linux-Admin muss man häufig Aufgaben automatisieren, manchmal sogar mit mehreren Tools. Das lässt sich am effizientesten mit kurzen Programmen erledigen, die man selbst schreibt. Für den Einstieg in das Skripting schreiben wir ein einfaches bash-Shell-Skript, das wir nach und nach erweitern werden.
 
-Die Shell ist eine Schnittstelle zwischen Benutzer und Betriebssystem, die es erlaubt, Dateien zu bearbeiten, Befehle, Dienst- und andere Programme auszuführen und vieles mehr. Der Vorteil der Shell: Aufgaben können unmittelbar erledigt werden und nicht über eine Abstraktionsschicht wie der grafische Bentzeroberfläche (GUI).
+Die Shell ist eine Schnittstelle zwischen Benutzer und Betriebssystem, die es erlaubt, Dateien zu bearbeiten, Befehle, Dienst- und andere Programme auszuführen und vieles mehr. Der Vorteil der Shell: Aufgaben können unmittelbar erledigt werden und nicht über eine Abstraktionsschicht wie die grafische Benutzeroberfläche (GUI).
 
 ### Das Werkzeug
 
 Um ein Skript zu schreiben, benötigt man einen Editor. Eine Linux-Distribution bringt schon unzählige Editoren für die Kommandozeile mit, bzw. lassen sie sich einfach nachinstallieren, wie `nano`, `emacs` oder `vim`.
 
-Viele schätzen mittlerweile den *VSCode* als Editor inlusive Entwicklungsumgebung (IDE) mit intergriertem Terminal, indem sich Skripte gleich testen lassen. Mit der praktische Erweiterung *Remote SSH* von Microsoft selbst kann man Dateien auf dem entfernten Server auflisten, bearbeiten, verändern und speichern, ganz so, als würde man lokal arbeiten. Die Nachteile sind Sicherheitsbedenken: Wer weiß schon, ob nicht irgendeine der häufig installierten VS Code-Extensions bösartigen Code enthält. Der *VSCode*-Server installiert sich in `~/.vscode-server/` und kann dort mehrere GB belegen (Überprüfen mit `du -sh ~/.vscode-server`). Sollte die Festplatte zu voll werden, kann man das Verzeichnis `~/.vscode-server/` einfach löschen. Der VS Code-Server installiert sich dann einfach wieder neu.
+Viele schätzen mittlerweile *VS Code* als Editor inklusive Entwicklungsumgebung (IDE) mit integriertem Terminal, in dem sich Skripte gleich testen lassen. Mit der praktischen Erweiterung *Remote SSH* von Microsoft selbst kann man Dateien auf dem entfernten Server auflisten, bearbeiten, verändern und speichern, ganz so, als würde man lokal arbeiten. Die Nachteile sind Sicherheitsbedenken: Wer weiß schon, ob nicht irgendeine der häufig installierten VS Code-Extensions bösartigen Code enthält. Der *VSCode*-Server installiert sich in `~/.vscode-server/` und kann dort mehrere GB belegen (Überprüfen mit `du -sh ~/.vscode-server`). Sollte die Festplatte zu voll werden, kann man das Verzeichnis `~/.vscode-server/` einfach löschen. Der VS Code-Server installiert sich dann einfach wieder neu.
 
 > **Telemetry ausschalten!**
 >
-> In den Einstellungen (Ctrl+,) nach "telemetry" suchen und "Telemetry: Telemetry Level" auf "off" setzen, bzw. Häkchen entfernen. ⁠
+> In den Einstellungen (Strg+,) nach "telemetry" suchen und "Telemetry: Telemetry Level" auf "off" setzen bzw. das Häkchen entfernen.
 > Oder direkt in der `settings.json`: Mit **STRG+Shift+P** nach "Preferences: Open User Settings (JSON)" suchen und `"telemetry.telemetryLevel": "off"` eintragen. 
 >
 > Alternativ kann man auch VSCodium ganz ohne Telemetry mit *Open Remote-SSH* als Open Source Software nutzen.
@@ -936,7 +978,7 @@ mkdir ~/bin
 cd ~/bin
 code hallo.sh
 ```
-Die Endung `.sh` ist zwar üblich, aber nicht notwendig. In der ersten Zeile des Skripts wird dem Betriebssystem mitgeteilt, welchen Interpreter das Skript benutzen soll. Dazu schreibt man ein *She*- oder *Hash-Bang*-Zeile, eine Kombination aus einem Hash- und einem Ausrufezeichen mit der Shell, die ausgeführt werden soll. Danach folgen die Befehle:
+Die Endung `.sh` ist zwar üblich, aber nicht notwendig. In der ersten Zeile des Skripts wird dem Betriebssystem mitgeteilt, welchen Interpreter das Skript benutzen soll. Dazu schreibt man eine *She*- bzw. *Hash-Bang*-Zeile, eine Kombination aus einem Hash- und einem Ausrufezeichen mit der Shell, die ausgeführt werden soll. Danach folgen die Befehle:
 
 ```bash
 #!/bin/bash
@@ -944,9 +986,9 @@ echo "Hallo Welt!"
 exit $?
 ```
 
-Unter Linux ist das Programm `bash` meist unter `/bin` installiert Damit das Skript den Interpreter unabhängig vom Installationsort findet, kann man auch `/usr/bin/env bash` benutzen. Dabei durchsucht `env` alle PATH-Verzeichnisse nach der `bash` und führt es dann aus. Mit `exit $?` teilt das Skript am Ende der Shell mit, ob es ohne Fehler und erfolgreich beendet wurde (0), oder ob es einen Fehler gab (alles andere).
+Unter Linux ist das Programm `bash` meist unter `/bin` installiert. Damit das Skript den Interpreter unabhängig vom Installationsort findet, kann man auch `/usr/bin/env bash` benutzen. Dabei durchsucht `env` alle PATH-Verzeichnisse nach der `bash` und führt es dann aus. Mit `exit $?` teilt das Skript am Ende der Shell mit, ob es ohne Fehler und erfolgreich beendet wurde (0), oder ob es einen Fehler gab (alles andere).
 
-Aber noch können wir das SKript nicht ausführen, weil es standardmäßig kein Execute-Bit (`x`) hat. Damit das Skript ausführbar wird, setzen wir es einmalig im Terminal:
+Aber noch können wir das Skript nicht ausführen, weil es standardmäßig kein Execute-Bit (`x`) hat. Damit das Skript ausführbar wird, setzen wir es einmalig im Terminal:
 
 
 ```bash
@@ -1018,7 +1060,7 @@ echo "Zielverzeichnis bereit: $ziel"
 | `-d` | Existiert und ist ein Verzeichnis | `[ -d "$ordner" ]` |
 | `-z` | String ist leer (Länge 0) | `[ -z "$name" ]` |
 
-Erstellen wir ein Skript, das Log-Dateien sichert. Zum Testen legen wir Log-Datein zum Testen an:
+Erstellen wir ein Skript, das Log-Dateien sichert. Zum Testen legen wir Log-Dateien zum Testen an:
 
 ```bash
 mkdir ~/logs
@@ -1041,7 +1083,7 @@ for datei in "$1"/*.txt; do
 done
 ```
 
-Die Bedingung `[ -z "${1:-}" ]` prüft sicher, ob der erste Parameter fehlt oder leer ist. Die Variable `$(basename "$0")` gibt den Namen des aufgerufenen Skripts aus, und `>&2` mit anschließemdem `exit 1` schickt den Usage-Hinweis nach `stderr` und beendet das Skript mit einem Fehlercode.
+Die Bedingung `[ -z "${1:-}" ]` prüft sicher, ob der erste Parameter fehlt oder leer ist. Die Variable `$(basename "$0")` gibt den Namen des aufgerufenen Skripts aus, und `>&2` mit anschließendem `exit 1` schickt den Usage-Hinweis nach `stderr` und beendet das Skript mit einem Fehlercode.
 
 ### Fehler nicht ignorieren
 
@@ -1055,6 +1097,9 @@ Mit `set` lässt sich das Verhalten der Shell steuern.
 | `set -u` (nounset) | Meldet einen Fehler und bricht ab, wenn auf eine nicht gesetzte Variable zugegriffen wird. |
 | `set -o pipefail`  | Verhindert, dass bei einer Pipe (`befehl1 | befehl2`) nur der Exit-Code des letzten Befehls zählt. |
 
+
+<div style="page-break-after: always;"></div>   
+
 Zusammen schreibt man das oft als erste Arbeitszeile nach der Shebang:
 
 ```bash
@@ -1066,7 +1111,7 @@ set -euo pipefail
 
 Jedes Mal, wenn eine neue interaktive Bash-Shell geöffnet wird (z. B. ein neues Terminalfenster), liest Bash automatisch die versteckte Konfigurationsdatei `~/.bashrc` im Home-Verzeichnis ein. Alles, was dort steht, wird beim Start einmal ausgeführt.
 
-Dort kann man eigene Aliase definieren und häufig genutzte Befehle oder Skriptaufrufe abkürzen, z. B. `alias ll='ls -lah'` oder `alias backup='~/bin/backup.sh'`. Außerdem Umgebungsvariablen anlegen mit `export BACKUP_DIR="$HOME/backups"`, oder Hilfsfunktionen bereitstellen. Das sind kurze Bash-Funktionen für wiederkehrende Handgriffe, die direkt im Terminal verfügbar sein sollen. So wie diese Funktion, die ein Verzeichnis anlegt und sofort hinein wechselt, mit `mkdir` und  `cd` in einem Schritt:
+Dort kann man eigene Aliase definieren und häufig genutzte Befehle oder Skriptaufrufe abkürzen, z. B. `alias ll='ls -lah'` oder `alias backup='~/bin/backup.sh'`. Außerdem können Umgebungsvariablen mit `export BACKUP_DIR="$HOME/backups"` angelegt oder Hilfsfunktionen bereitgestellt werden. Das sind kurze Bash-Funktionen für wiederkehrende Handgriffe, die direkt im Terminal verfügbar sein sollen. Diese Funktion legt ein Verzeichnis an und wechselt sofort hinein, mit `mkdir` und `cd` in einem Schritt:
 
 ```bash
 mkcd() {
@@ -1090,16 +1135,14 @@ source ~/.bashrc
 
 Ein Netzwerkproblem hat fast immer **eine** Ursache auf **einer** Ebene. Man prüft von unten nach oben und hört beim ersten Fehler auf, weil alles darüber davon abhängt.
 
-## 1. Die Grundidee: von unten nach oben prüfen
-
 | # | Ebene | Frage | Werkzeug |
 |---|---|---|---|
-| 1 | Schnittstelle | Ist die Netzwerkkarte **aktiv**? | `ip -br link`, `ip -br addr` |
+| 1 | Schnittstelle | Netzwerkkarte **aktiv**? | `ip -br link`, `ip -br addr` |
 | 2 | IP-Adresse | Habe ich eine **Adresse**? | `ip -br addr` |
-| 3 | Routing | Gibt es ein **Gateway** (Standardroute)? | `ip route` |
-| 4 | Gateway | Ist das Gateway **erreichbar**? | `ping GATEWAY` |
-| 5 | Internet | Komme ich **per IP-Adresse** nach draußen? | `ping 1.1.1.1`, `tracepath` |
-| 6 | Namen (DNS) | Kann ich **Namen auflösen**? | `getent hosts NAME`, `dig NAME` |
+| 3 | Routing | **Gateway** (Standardroute)? | `ip route` |
+| 4 | Gateway |Gateway **erreichbar**? | `ping GATEWAY` |
+| 5 | Internet | **Per IP-Adresse** nach draußen? | `ping 1.1.1.1`, `tracepath` |
+| 6 | Namen (DNS) | **Namen auflösen**? | `getent hosts NAME`, `dig NAME` |
 | 7 | Port/Dienst | Lauscht der Zielrechner am **Port**? | `nc -zv HOST PORT`, `ss -tln` |
 | 8 | Anwendung | Funktioniert das **Programm** (HTTP, SSH)? | `curl -v`, `ssh -v` |
 
