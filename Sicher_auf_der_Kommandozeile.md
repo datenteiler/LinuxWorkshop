@@ -956,7 +956,7 @@ chmod -v u+x hallo.sh
  mode of 'hallo.sh' changed from 0664 (rw-rw-r--) to 0764 (rwxrw-r--)
 ```
 
-Mit dem `u+x` in den Berechtigungen wird die Datei für ihren Besitzer ausführbar:
+Awk zerlegt die eingehenden Daten in einzelne Felder, die mit $1, $2, etc. angesprochen werden können. Der Feldtrenner ist standardmäßig ein Leerzeichen, kann aber über die Option `-F` (z. B. `-F:`) individuell angepasst werden. In der Kommandozeile wird das Programm, das Awk ausführen soll, in einfachen Hochkommata geschrieben oder über die Option `-f` aus einer Datei geladen. Mit dem `u+x` in den Berechtigungen wird die Datei für ihren Besitzer ausführbar:
 
 ```bash
 ./hallo.sh 
@@ -1107,3 +1107,6 @@ Ein Netzwerkproblem hat fast immer **eine** Ursache auf **einer** Ebene. Man pr�
 
 **Die erste Frage vor jedem Debuggen:** *Hat es schon einmal funktioniert? Was hat sich geändert?* (Neues Netz, VPN, Umzug der VM, Update, Firewall, Zugangsdaten.)
 
+## Anhang 2: ASCII-Art
+
+Die ASCII-Art zu Beginn der Abschnitte wurden mit `cowsay` erstellt. Normalerweise wird als ASCII-Art-Grafik eine sprechende Kuh generiert, die einen vom Benutzer eingegebenen Text in einer Sprechblase ausgibt. Man kann aber weitere Figuren wählen. Eine Übersicht erhält man mit `cowsay-l`.
