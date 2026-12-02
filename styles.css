@@ -1,0 +1,32 @@
+@page {
+  size: A4;
+  margin: 2cm;
+
+  @bottom-center {
+    content: counter(page) " / " counter(pages);
+    font-size: 9pt;
+  }
+}
+
+h2 {
+  page-break-before: always;
+}
+
+table {
+  border-collapse: separate;
+  border-spacing: 12px 0;  /* horizontal 12px, vertikal 0 */
+}
+
+td, th {
+  padding: 4px 8px;
+}   
+
+/* Elemente nicht über Seiten aufteilen */
+table, figure {
+  page-break-inside: avoid;
+}   
+
+/* Keine Nummer auf der ersten Seite */
+@page :first {
+  @bottom-center { content: none; }
+}   
