@@ -2,6 +2,6 @@
 
 Das PDF wird mit Pandoc aus dem Markdown-Dokument erzeugt.
 
-``bash
+```bash
 pandoc --pdf-engine=weasyprint Sicher_auf_der_Kommandozeile.md --css=styles.css -o Sicher_auf_der_Kommandozeile.pdf
 ```
