@@ -916,7 +916,9 @@ Für eigene Timer muss man kein root sein. Wie bei den Service-Units kann man au
 Mit `systemctl mask` wird ein Dienst dauerhaft deaktiviert, indem seine Konfigurationsdatei mit einer symbolischen Verknüpfung auf `/dev/null` verknüpft wird. 
 
 ```bash
-sudo systemctl mask heartbeat
+sudo systemctl mask --now avahi-daemon.service avahi-daemon.socket
+systemctl is-enabled avahi-daemon
+sudo systemctl start avahi-daemon
 ```
 
 Dies verhindert, dass der Dienst manuell, automatisch beim Booten oder durch Abhängigkeiten anderer Dienste gestartet werden kann. Im Gegensatz zu `disable` wird jeder Startversuch des Dienstes blockiert. Um den Dienst wieder nutzbar zu machen, muss die Sperre mit `systemctl unmask` explizit aufgehoben werden. 
